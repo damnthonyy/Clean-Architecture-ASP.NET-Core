@@ -9,16 +9,21 @@ public class CreateEventCommandValidatorTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    private static readonly DateTimeOffset Now = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
     private readonly Mock<IEventRepository> _repository = new();
     private readonly CreateEventCommandValidator _validator;
 
     public CreateEventCommandValidatorTests()
     {
         _repository.Setup(r => r.IsEventNameAndDateUnique(It.IsAny<string>(), It.IsAny<DateTime>())).ReturnsAsync(false);
-        _validator = new CreateEventCommandValidator(_repository.Object);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(Now);
+        clock.SetupGet(c => c.LocalTimeZone).Returns(TimeZoneInfo.Utc);
+        _validator = new CreateEventCommandValidator(_repository.Object, clock.Object);
     }
 
-    private static CreateEventCommand Valid() => new() { Name = "Expo", Date = DateTime.Now.AddDays(1) };
+    private static CreateEventCommand Valid() => new() { Name = "Expo", Date = Now.DateTime.AddMinutes(1) };
 
     [Fact]
     public async Task ValidCommand_IsValid()
@@ -56,7 +61,7 @@ public class CreateEventCommandValidatorTests
     public async Task PastDate_IsInvalid()
     {
         var command = Valid();
-        command.Date = DateTime.Now.AddDays(-1);
+        command.Date = Now.DateTime.AddMinutes(-1);
 
         var result = await _validator.ValidateAsync(command, Ct);
 

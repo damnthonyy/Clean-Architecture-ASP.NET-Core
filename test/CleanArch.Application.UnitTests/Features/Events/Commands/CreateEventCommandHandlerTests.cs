@@ -40,6 +40,7 @@ public class CreateEventCommandHandlerTests
         _repository.Object,
         _emailService.Object,
         Options.Create(new NotificationSettings { AdminEmail = adminEmail }),
+        TimeProvider.System,
         _logger.Object);
 
     private static CreateEventCommand ValidCommand() => new()

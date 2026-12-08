@@ -24,7 +24,8 @@ public class AuthenticationService(
     SignInManager<ApplicationUser> signInManager,
     RoleManager<IdentityRole> roleManager,
     IEmailService emailService,
-    IFeatureManager featureManager)
+    IFeatureManager featureManager,
+    TimeProvider timeProvider)
     : IAuthenticationService
 {
     private readonly RoleManager<IdentityRole> _roleManager = roleManager;
@@ -140,7 +141,7 @@ public class AuthenticationService(
             issuer: _jwtSettings.Issuer,
             audience: _jwtSettings.Audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.DurationInMinutes),
+            expires: timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_jwtSettings.DurationInMinutes),
             signingCredentials: signingCredentials);
         return jwtSecurityToken;
     }
@@ -195,11 +196,12 @@ public class AuthenticationService(
 
     private RefreshToken GenerateRefreshToken(string ipAddress)
     {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         return new RefreshToken
         {
             Token = RandomTokenString(),
-            Expires = DateTime.UtcNow.AddDays(7),
-            Created = DateTime.UtcNow,
+            Expires = now.AddDays(7),
+            Created = now,
             CreatedByIp = ipAddress
         };
     }

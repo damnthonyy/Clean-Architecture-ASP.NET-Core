@@ -6,7 +6,7 @@ namespace CleanArch.Application.Features.Events.Commands.CreateEvent;
 public class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
 {
     private readonly IEventRepository _eventRepository;
-    public CreateEventCommandValidator(IEventRepository eventRepository)
+    public CreateEventCommandValidator(IEventRepository eventRepository, TimeProvider timeProvider)
     {
         _eventRepository = eventRepository;
 
@@ -18,7 +18,8 @@ public class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
         RuleFor(p => p.Date)
             .NotEmpty().WithMessage("{PropertyName} is required.")
             .NotNull()
-            .GreaterThan(DateTime.Now);
+            // Read the clock at validation time, not once when the validator is built.
+            .GreaterThan(_ => timeProvider.GetLocalNow().DateTime);
 
         RuleFor(e => e)
             .MustAsync(EventNameAndDateUnique)

@@ -45,6 +45,7 @@ public class AuditTrailTests : RepositoryTestBase
 
         var audit = await DbContext.AuditTrails.SingleAsync(a => a.Type == AuditType.Delete.ToString(), Ct);
         Assert.Contains("Doomed", audit.OldValues);
+        Assert.Equal(FixedUtcNow, audit.DateTime);
         Assert.Null(audit.NewValues);
         Assert.Null(audit.AffectedColumns);
     }

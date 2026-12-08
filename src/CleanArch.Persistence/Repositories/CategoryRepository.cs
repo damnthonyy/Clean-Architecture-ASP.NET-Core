@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CleanArch.Persistence.Repositories;
 
-public class CategoryRepository(ApplicationDbContext dbContext)
+public class CategoryRepository(ApplicationDbContext dbContext, TimeProvider timeProvider)
     : GenericRepository<Category>(dbContext), ICategoryRepository
 {
     public async Task<List<Category>> GetCategoriesWithEvents(bool includePassedEvents)
@@ -13,8 +13,9 @@ public class CategoryRepository(ApplicationDbContext dbContext)
         var allCategories = await _dbContext.Categories.Include(x => x.Events).ToListAsync();
         if (!includePassedEvents)
         {
+            var today = timeProvider.GetLocalNow().Date;
             // Replace the collection: removing from a ToList() copy (the previous code) filtered nothing.
-            allCategories.ForEach(p => p.Events = p.Events.Where(e => e.Date >= DateTime.Today).ToList());
+            allCategories.ForEach(p => p.Events = p.Events.Where(e => e.Date >= today).ToList());
         }
         return allCategories;
     }

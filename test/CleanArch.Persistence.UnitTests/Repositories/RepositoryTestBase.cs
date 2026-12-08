@@ -11,6 +11,7 @@ namespace CleanArch.Persistence.UnitTests.Repositories;
 public abstract class RepositoryTestBase : IDisposable
 {
     protected static readonly DateTime FixedUtcNow = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    protected static readonly TimeProvider Clock = new FakeClock();
 
     protected RepositoryTestBase()
     {
@@ -18,7 +19,7 @@ public abstract class RepositoryTestBase : IDisposable
             .UseInMemoryDatabase($"CleanArch-{Guid.NewGuid()}")
             .Options;
 
-        DbContext = new ApplicationDbContext(options, new FakeLoggedInUser(), new FakeClock());
+        DbContext = new ApplicationDbContext(options, new FakeLoggedInUser(), Clock);
         DbContext.Database.EnsureCreated();
     }
 
@@ -41,5 +42,6 @@ public abstract class RepositoryTestBase : IDisposable
     private sealed class FakeClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => FixedUtcNow;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

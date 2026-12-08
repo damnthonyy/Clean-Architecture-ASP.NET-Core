@@ -6,6 +6,7 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CleanArch.Application;
 
@@ -14,6 +15,8 @@ public static class ApplicationServiceRegistration
     public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
         var assembly = Assembly.GetExecutingAssembly();
+
+        services.TryAddSingleton(TimeProvider.System);
 
         services.Configure<NotificationSettings>(configuration.GetSection(NotificationSettings.SectionName));
 

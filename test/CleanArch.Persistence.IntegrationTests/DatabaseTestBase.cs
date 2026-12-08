@@ -14,6 +14,7 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
 {
     protected const string TestUserId = "integration-test-user";
     protected static readonly DateTime FixedUtcNow = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    protected static readonly TimeProvider Clock = new FakeClock();
 
     private IDbContextTransaction _transaction;
 
@@ -42,7 +43,7 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
             .UseSqlServer(connectionString)
             .Options;
 
-        return new ApplicationDbContext(options, new FakeLoggedInUser(), new FakeClock());
+        return new ApplicationDbContext(options, new FakeLoggedInUser(), Clock);
     }
 
     private sealed class FakeLoggedInUser : ICurrentUser
@@ -54,5 +55,6 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
     private sealed class FakeClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => FixedUtcNow;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

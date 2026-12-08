@@ -63,7 +63,7 @@ public sealed class ApplicationDbContext : AuditableContext
         }
         else
         {
-            return await SaveChangesWithAuditAsync(_currentUser.UserId, cancellationToken);
+            return await SaveChangesWithAuditAsync(_currentUser.UserId, now, cancellationToken);
         }
     }
 }

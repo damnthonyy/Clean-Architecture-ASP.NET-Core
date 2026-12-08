@@ -15,6 +15,7 @@ public class CreateEventCommandHandler(
     IEventRepository eventRepository,
     IEmailService emailService,
     IOptions<NotificationSettings> notificationSettings,
+    TimeProvider timeProvider,
     ILogger<CreateEventCommandHandler> logger)
     : ICommandHandler<CreateEventCommand, Guid>
 {
@@ -22,7 +23,7 @@ public class CreateEventCommandHandler(
 
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken cancellationToken)
     {
-        var validator = new CreateEventCommandValidator(eventRepository);
+        var validator = new CreateEventCommandValidator(eventRepository, timeProvider);
         var validationResult = await validator.ValidateAsync(request);
 
         if (validationResult.Errors.Count > 0)

@@ -97,7 +97,7 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
     [InlineData("Unknown", false)]
     public async Task IsCategoryName_MatchesExistingNames(string name, bool expected)
     {
-        var repository = new CategoryRepository(DbContext);
+        var repository = new CategoryRepository(DbContext, Clock);
 
         Assert.Equal(expected, await repository.IsCategoryName(name));
     }
@@ -106,12 +106,12 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
     public async Task GetCategoriesWithEvents_ExcludesPastEvents_UnlessHistoryRequested()
     {
         var category = await DbContext.Categories.FirstAsync(CancellationToken);
-        DbContext.Events.Add(new Event { Name = "Past", Date = DateTime.Today.AddDays(-1), CategoryId = category.Id });
-        DbContext.Events.Add(new Event { Name = "Future", Date = DateTime.Today.AddDays(1), CategoryId = category.Id });
+        DbContext.Events.Add(new Event { Name = "Past", Date = FixedUtcNow.Date.AddDays(-1), CategoryId = category.Id });
+        DbContext.Events.Add(new Event { Name = "Future", Date = FixedUtcNow.Date.AddDays(1), CategoryId = category.Id });
         await DbContext.SaveChangesAsync(CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        var repository = new CategoryRepository(DbContext);
+        var repository = new CategoryRepository(DbContext, Clock);
 
         var upcoming = (await repository.GetCategoriesWithEvents(includePassedEvents: false)).Single(c => c.Id == category.Id);
         var all = (await repository.GetCategoriesWithEvents(includePassedEvents: true)).Single(c => c.Id == category.Id);

@@ -90,7 +90,7 @@ public class CategoryRepositoryTests : RepositoryTestBase
     [InlineData("Unknown", false)]
     public async Task IsCategoryName_MatchesExistingNames(string name, bool expected)
     {
-        var repository = new CategoryRepository(DbContext);
+        var repository = new CategoryRepository(DbContext, Clock);
 
         Assert.Equal(expected, await repository.IsCategoryName(name));
     }
@@ -99,12 +99,12 @@ public class CategoryRepositoryTests : RepositoryTestBase
     public async Task GetCategoriesWithEvents_ExcludesPastEvents_UnlessHistoryRequested()
     {
         var category = await DbContext.Categories.FirstAsync(Ct);
-        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Past", Date = DateTime.Today.AddDays(-1), CategoryId = category.Id });
-        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Future", Date = DateTime.Today.AddDays(1), CategoryId = category.Id });
+        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Past", Date = FixedUtcNow.Date.AddDays(-1), CategoryId = category.Id });
+        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Future", Date = FixedUtcNow.Date.AddDays(1), CategoryId = category.Id });
         await DbContext.SaveChangesAsync(Ct);
         DbContext.ChangeTracker.Clear();
 
-        var repository = new CategoryRepository(DbContext);
+        var repository = new CategoryRepository(DbContext, Clock);
 
         var upcoming = (await repository.GetCategoriesWithEvents(includePassedEvents: false)).Single(c => c.Id == category.Id);
         var all = (await repository.GetCategoriesWithEvents(includePassedEvents: true)).Single(c => c.Id == category.Id);

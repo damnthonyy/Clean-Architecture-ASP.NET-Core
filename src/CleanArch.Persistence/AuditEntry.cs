@@ -18,14 +18,14 @@ public class AuditEntry(EntityEntry entry)
     public List<string> ChangedColumns { get; } = new();
     public bool HasTemporaryProperties => TemporaryProperties.Any();
 
-    public AuditTrail ToAudit()
+    public AuditTrail ToAudit(DateTime utcNow)
     {
         var audit = new AuditTrail
         {
             UserId = UserId,
             Type = AuditType.ToString(),
             TableName = TableName,
-            DateTime = DateTime.UtcNow,
+            DateTime = utcNow,
             PrimaryKey = JsonConvert.SerializeObject(KeyValues),
             OldValues = OldValues.Count == 0 ? null : JsonConvert.SerializeObject(OldValues),
             NewValues = NewValues.Count == 0 ? null : JsonConvert.SerializeObject(NewValues),
