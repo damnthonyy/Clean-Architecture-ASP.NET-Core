@@ -1,6 +1,9 @@
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Persistence;
 using CleanArch.Persistence.Context;
+using CleanArch.Persistence.Identity;
 using CleanArch.Persistence.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +15,6 @@ public static class PersistenceServiceRegistration
 {
     public static IServiceCollection AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Identity (UserManager/SignInManager over ApplicationDbContext) is registered in AddIdentityServices.
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseSqlServer(
                 configuration.GetConnectionString("CleanArchConnectionString"),
@@ -25,6 +27,15 @@ public static class PersistenceServiceRegistration
 
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
+
+        // Accounts: UserManager and RoleManager over ApplicationDbContext. AddIdentityCore, not AddIdentity:
+        // no cookie authentication, the API authenticates requests with JWT only.
+        services.AddDataProtection();
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
+        services.AddScoped<IAccountStore, AccountStore>();
 
         return services;
     }

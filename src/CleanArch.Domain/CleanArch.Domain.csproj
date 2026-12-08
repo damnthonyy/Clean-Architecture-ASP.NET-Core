@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <!-- Identity stores (IdentityUser) and HTTP features come from the shared framework. -->
+    <!-- MailRequest still exposes IFormFile; removed with the Domain cleanup (ADR 0003). -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

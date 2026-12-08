@@ -114,7 +114,7 @@ Feature
 Authentication
 - [x] JWT Authentication with ASP.NET Core Identity
 - [x] Account flows: register, email confirmation, forgot password and reset password
-- [ ] Refresh tokens (tokens are generated and returned; `/refresh-token` endpoint pending)
+- [ ] Refresh tokens (not implemented; see ADR 0011)
 - [x] Role seeding (default roles and users); role/policy-based authorization pending
 
 Monitoring tool
@@ -195,9 +195,9 @@ The JWT key that used to be committed in `appsettings.json` is public: never use
 | Project | Framework | Covers |
 | --- | --- | --- |
 | `CleanArch.Domain.UnitTests` | xUnit v3 | `BaseResponse`, `ValueObject`, entities, request validation attributes |
-| `CleanArch.Application.UnitTests` | xUnit v3 | Every command/query handler and validator, CQRS dispatcher, mappings, exceptions |
-| `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, service registration |
-| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data, `AuthenticationService` (real Identity over EF InMemory) |
+| `CleanArch.Application.UnitTests` | xUnit v3 | Every command/query handler and validator (account use cases included), CQRS dispatcher, mappings, exceptions |
+| `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, JWT issuing, service registration |
+| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data, `AccountStore` (real Identity over EF InMemory) |
 | `CleanArch.Api.UnitTests` | xUnit v3 | Controllers (mocked dispatcher), current user, JWT signing key, global exception handler, Swagger file-result filter |
 | `CleanArch.Persistence.IntegrationTests` | xUnit v3 | Migrations and repositories against real SQL Server |
 | `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints and JWT auth against real SQL Server |

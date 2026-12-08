@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CleanArch.Api.IntegrationTests;
 using CleanArch.Domain.Common;
-using CleanArch.Domain.Services.Authentication;
+using CleanArch.Application.Features.Account.Commands.Authenticate;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -56,10 +56,10 @@ public sealed class CleanArchApiFactory : WebApplicationFactory<Program>, IAsync
         var client = CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = SeededEmail, Password = SeededPassword }, cancellationToken);
+            new AuthenticateCommand { Email = SeededEmail, Password = SeededPassword }, cancellationToken);
         response.EnsureSuccessStatusCode();
 
-        var body = await response.Content.ReadFromJsonAsync<BaseResponse<AuthenticationResponse>>(cancellationToken);
+        var body = await response.Content.ReadFromJsonAsync<BaseResponse<AuthenticateResponse>>(cancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Data.JWToken);
         return client;
     }

@@ -1,11 +1,16 @@
 using CleanArch.Api.Account;
 using CleanArch.Api.Configuration;
 using CleanArch.Api.Controllers;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Api.Services;
+using CleanArch.Application.CQRS;
+using CleanArch.Application.Features.Account.Commands.Authenticate;
+using CleanArch.Application.Features.Account.Commands.ConfirmEmail;
+using CleanArch.Application.Features.Account.Commands.ForgotPassword;
+using CleanArch.Application.Features.Account.Commands.Register;
+using CleanArch.Application.Features.Account.Commands.ResetPassword;
 using CleanArch.Domain.Common;
-using CleanArch.Domain.Services.Authentication;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -13,53 +18,41 @@ namespace CleanArch.Api.UnitTests.Controllers;
 
 public class AccountControllerTests
 {
-    private readonly Mock<IAuthenticationService> _auth = new();
-    private readonly DefaultHttpContext _httpContext = new();
+    private readonly Mock<IDispatcher> _dispatcher = new();
     private readonly AccountController _controller;
 
-    private const string ConfiguredApiUrl = "https://api.example.com";
-
-    public AccountControllerTests()
-    {
-        _httpContext.Request.Scheme = "https";
-        _httpContext.Request.Host = new HostString("api.example.com");
-        _controller = new AccountController(
-            _auth.Object,
-            Options.Create(new PublicUrlSettings { Api = ConfiguredApiUrl + "/" }))
-        {
-            ControllerContext = new ControllerContext { HttpContext = _httpContext }
-        };
-    }
+    public AccountControllerTests() => _controller = new AccountController(_dispatcher.Object);
 
     [Fact]
-    public async Task Authenticate_ReturnsOkWithServiceResponse()
+    public async Task Authenticate_ReturnsOkWithTheUseCaseResponse()
     {
-        var request = new AuthenticationRequest { Email = "a@b.c", Password = "p" };
-        var response = new BaseResponse<AuthenticationResponse>(new AuthenticationResponse { JWToken = "jwt" });
-        _auth.Setup(a => a.AuthenticateAsync(request)).ReturnsAsync(response);
+        var command = new AuthenticateCommand { Email = "a@b.c", Password = "p" };
+        var response = new BaseResponse<AuthenticateResponse>(new AuthenticateResponse { JWToken = "jwt" });
+        _dispatcher.Setup(d => d.Send(command, It.IsAny<CancellationToken>())).ReturnsAsync(response);
 
-        var result = await _controller.AuthenticateAsync(request);
+        var result = await _controller.AuthenticateAsync(command);
 
         Assert.Same(response, Assert.IsType<OkObjectResult>(result).Value);
     }
 
     [Fact]
-    public async Task Register_UsesConfiguredApiUrl_AndIgnoresClientHeaders()
+    public async Task Register_ReturnsOkWithTheUseCaseResponse()
     {
-        _httpContext.Request.Headers.Origin = "https://attacker.example";
-        _httpContext.Request.Host = new HostString("attacker.example");
-        var request = new RegistrationRequest();
+        var command = new RegisterCommand();
+        var response = new BaseResponse<string>("user-1", "registered");
+        _dispatcher.Setup(d => d.Send(command, It.IsAny<CancellationToken>())).ReturnsAsync(response);
 
-        await _controller.RegisterAsync(request);
+        var result = await _controller.RegisterAsync(command);
 
-        _auth.Verify(a => a.RegisterAsync(request, ConfiguredApiUrl), Times.Once);
+        Assert.Same(response, Assert.IsType<OkObjectResult>(result).Value);
     }
 
     [Fact]
-    public async Task ConfirmEmail_ForwardsUserIdAndCode()
+    public async Task ConfirmEmail_BuildsTheCommandFromTheQueryString()
     {
         var response = new BaseResponse<string>("user-1", "ok");
-        _auth.Setup(a => a.ConfirmEmailAsync("user-1", "code")).ReturnsAsync(response);
+        _dispatcher.Setup(d => d.Send(It.Is<ConfirmEmailCommand>(c => c.UserId == "user-1" && c.Code == "code"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
 
         var result = await _controller.ConfirmEmailAsync("user-1", "code");
 
@@ -67,27 +60,43 @@ public class AccountControllerTests
     }
 
     [Fact]
-    public async Task ForgotPassword_ReturnsOk_AndPassesConfiguredApiUrl()
+    public async Task ForgotPassword_ReturnsOk()
     {
-        _httpContext.Request.Headers.Origin = "https://attacker.example";
-        var request = new ForgotPasswordRequest { Email = "a@b.c" };
+        var command = new ForgotPasswordCommand { Email = "a@b.c" };
 
-        var result = await _controller.ForgotPassword(request);
+        var result = await _controller.ForgotPassword(command);
 
         Assert.IsType<OkResult>(result);
-        _auth.Verify(a => a.ForgotPassword(request, ConfiguredApiUrl), Times.Once);
+        _dispatcher.Verify(d => d.Send(command, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task ResetPassword_ReturnsOkWithServiceResponse()
+    public async Task ResetPassword_ReturnsOkWithTheUseCaseResponse()
     {
-        var request = new ResetPasswordRequest { Email = "a@b.c" };
+        var command = new ResetPasswordCommand { Email = "a@b.c" };
         var response = new BaseResponse<string>("a@b.c", "reset");
-        _auth.Setup(a => a.ResetPassword(request)).ReturnsAsync(response);
+        _dispatcher.Setup(d => d.Send(command, It.IsAny<CancellationToken>())).ReturnsAsync(response);
 
-        var result = await _controller.ResetPassword(request);
+        var result = await _controller.ResetPassword(command);
 
         Assert.Same(response, Assert.IsType<OkObjectResult>(result).Value);
+    }
+}
+
+public class AccountLinksTests
+{
+    [Fact]
+    public void EmailConfirmation_UsesTheConfiguredApiUrl_AndEncodesTheValues()
+    {
+        // Built from configuration only: no HttpContext, so the Origin and Host headers cannot be used.
+        var links = new AccountLinks(Options.Create(new PublicUrlSettings { Api = "https://api.example.com/" }));
+
+        var link = new Uri(links.EmailConfirmation("user 1", "a+b/c="));
+        var query = QueryHelpers.ParseQuery(link.Query);
+
+        Assert.Equal("https://api.example.com/api/account/confirm-email/", link.GetLeftPart(UriPartial.Path));
+        Assert.Equal("user 1", query["userId"]);
+        Assert.Equal("a+b/c=", query["code"]);
     }
 }
 

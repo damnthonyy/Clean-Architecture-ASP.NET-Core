@@ -1,8 +1,6 @@
-using System.Text.Json.Serialization;
+namespace CleanArch.Application.Features.Account.Commands.Authenticate;
 
-namespace CleanArch.Domain.Services.Authentication;
-
-public class AuthenticationResponse
+public class AuthenticateResponse
 {
     public string Id { get; set; }
     public string UserName { get; set; }
@@ -10,6 +8,4 @@ public class AuthenticationResponse
     public List<string> Roles { get; set; }
     public bool IsVerified { get; set; }
     public string JWToken { get; set; }
-    [JsonIgnore]
-    public string RefreshToken { get; set; }
 }

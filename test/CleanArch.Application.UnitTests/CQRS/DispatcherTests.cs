@@ -124,7 +124,7 @@ public class DispatcherTests
                          t.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)))
             .ToList();
 
-        // 6 commands (create/update/delete x category/event) + 5 queries.
-        Assert.Equal(11, handlerServices.Count);
+        // 6 commands (create/update/delete x category/event) + 5 account commands + 5 queries.
+        Assert.Equal(16, handlerServices.Count);
     }
 }

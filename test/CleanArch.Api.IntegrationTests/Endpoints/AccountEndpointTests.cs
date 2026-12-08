@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using CleanArch.Domain.Common;
-using CleanArch.Domain.Services.Authentication;
+using CleanArch.Application.Features.Account.Commands.Authenticate;
+using CleanArch.Application.Features.Account.Commands.Register;
 
 namespace CleanArch.Api.IntegrationTests.Endpoints;
 
@@ -15,11 +16,11 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         using var client = factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = CleanArchApiFactory.SeededEmail, Password = CleanArchApiFactory.SeededPassword },
+            new AuthenticateCommand { Email = CleanArchApiFactory.SeededEmail, Password = CleanArchApiFactory.SeededPassword },
             CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<BaseResponse<AuthenticationResponse>>(CancellationToken);
+        var body = await response.Content.ReadFromJsonAsync<BaseResponse<AuthenticateResponse>>(CancellationToken);
         Assert.True(body!.Success);
         Assert.False(string.IsNullOrEmpty(body.Data.JWToken));
         Assert.Contains("SuperAdmin", body.Data.Roles);
@@ -31,7 +32,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         using var client = factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = CleanArchApiFactory.SeededEmail, Password = "wrong-password" },
+            new AuthenticateCommand { Email = CleanArchApiFactory.SeededEmail, Password = "wrong-password" },
             CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -43,7 +44,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         using var client = factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = "nobody@example.com", Password = "wrong-password" },
+            new AuthenticateCommand { Email = "nobody@example.com", Password = "wrong-password" },
             CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -55,7 +56,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     {
         using var client = factory.CreateClient();
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var registration = new RegistrationRequest
+        var registration = new RegisterCommand
         {
             FirstName = "Integration",
             LastName = "Test",
@@ -66,7 +67,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
 
         var registered = await client.PostAsJsonAsync("/api/account/register", registration, CancellationToken);
         var signIn = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = registration.Email, Password = registration.Password }, CancellationToken);
+            new AuthenticateCommand { Email = registration.Email, Password = registration.Password }, CancellationToken);
 
         Assert.True(registered.IsSuccessStatusCode, await registered.Content.ReadAsStringAsync(CancellationToken));
         Assert.Equal(HttpStatusCode.Unauthorized, signIn.StatusCode);
@@ -77,7 +78,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     {
         using var client = factory.CreateClient();
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var registration = new RegistrationRequest
+        var registration = new RegisterCommand
         {
             FirstName = "Lockout",
             LastName = "Test",
@@ -95,12 +96,12 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         for (var attempt = 0; attempt < 5; attempt++)
         {
             var wrong = await client.PostAsJsonAsync("/api/account/authenticate",
-                new AuthenticationRequest { Email = registration.Email, Password = "Wrong@123" }, CancellationToken);
+                new AuthenticateCommand { Email = registration.Email, Password = "Wrong@123" }, CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         }
 
         var rightPassword = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticationRequest { Email = registration.Email, Password = registration.Password }, CancellationToken);
+            new AuthenticateCommand { Email = registration.Email, Password = registration.Password }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, rightPassword.StatusCode);
     }

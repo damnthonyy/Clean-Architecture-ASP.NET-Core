@@ -16,7 +16,7 @@ The code as it was before the architecture review is kept on the `old` branch.
 | [0008](0008-contracts-named-by-need.md) | Contracts named by need, not by implementing layer | Accepted |
 | [0009](0009-specific-repositories-only.md) | Specific repositories only, remove the generic repository and IHasKey | Accepted |
 | [0010](0010-entity-configuration-in-persistence.md) | Entity configuration in Persistence | Accepted |
-| [0011](0011-authentication-in-infrastructure.md) | Authentication moves to Infrastructure, ApplicationUser to Persistence | Accepted |
+| [0011](0011-authentication-in-infrastructure.md) | Split authentication: accounts in Persistence, tokens in Infrastructure, use cases in Application | Accepted |
 | [0012](0012-remove-crosscuttingconcerns.md) | Remove CrossCuttingConcerns, use TimeProvider | Accepted |
 | [0013](0013-projects-own-packages-and-registration.md) | Each project declares its own packages and registers its own services | Accepted |
 | [0014](0014-api-structure-and-authorization.md) | Api structure, role-based authorization and Program.cs split | Accepted |

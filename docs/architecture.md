@@ -76,7 +76,7 @@ To understand a use case, open one folder. To delete it, delete one folder.
 ```
 Contracts/
 ├── Data/        IEventRepository, ICategoryRepository, IUnitOfWork
-├── Identity/    IAuthenticationService, ICurrentUser
+├── Identity/    IAccountStore, IAccessTokenIssuer, IAccountLinks, ICurrentUser
 ├── Messaging/   IEmailService
 └── Export/      ICsvExporter
 ```
@@ -169,19 +169,19 @@ src/
 │   ├── Context/         ApplicationDbContext, audit trail
 │   ├── Configurations/  one EF Core configuration per entity
 │   ├── Repositories/    EventRepository, CategoryRepository, UnitOfWork
-│   ├── Identity/        ApplicationUser
+│   ├── Identity/        ApplicationUser, AccountStore
 │   ├── Seeds/
 │   ├── Migrations/
 │   └── PersistenceServiceRegistration.cs
 ├── CleanArch.Infrastructure/
-│   ├── Identity/        AuthenticationService, JWT issuing, JwtSettings
+│   ├── Identity/        JwtAccessTokenIssuer, JwtSettings
 │   ├── Messaging/       EmailService, MailSettings
 │   ├── Export/          CsvExporter
 │   └── InfrastructureServiceRegistration.cs
 └── CleanArch.Api/
     ├── Controllers/
     ├── ExceptionHandling/
-    ├── Services/        CurrentUser
+    ├── Services/        CurrentUser, AccountLinks
     ├── Swagger/
     ├── Extensions/
     └── Program.cs

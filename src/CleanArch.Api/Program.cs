@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using CleanArch.Api.Configuration;
 using CleanArch.Api.ExceptionHandling;
+using CleanArch.Api.Extensions;
 using CleanArch.Api.Services;
 using CleanArch.Api.Swagger;
 using CleanArch.Application.Contracts.Identity;
@@ -31,11 +32,12 @@ builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IAccountLinks, AccountLinks>();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
-// Must run before AddIdentityServices, which reads the key to configure token validation.
+// Must run before AddJwtAuthentication, which reads the key to configure token validation.
 var usesTemporaryJwtKey = JwtSigningKey.Ensure(builder.Configuration, builder.Environment);
-builder.Services.AddIdentityServices(builder.Configuration);
+builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddOptions<PublicUrlSettings>()
     .Bind(builder.Configuration.GetSection(PublicUrlSettings.SectionName))

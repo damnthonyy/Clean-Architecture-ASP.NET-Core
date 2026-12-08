@@ -1,4 +1,4 @@
-using CleanArch.Domain.Entities;
+using CleanArch.Persistence.Identity;
 using CleanArch.Domain.Enum;
 
 namespace CleanArch.Persistence.Context.Seeds;

@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using CleanArch.Application.CQRS;
+using CleanArch.Domain.Common;
 
-namespace CleanArch.Domain.Services.Authentication;
+namespace CleanArch.Application.Features.Account.Commands.Register;
 
-public class RegistrationRequest
+public class RegisterCommand : ICommand<BaseResponse<string>>
 {
     [Required]
     public string FirstName { get; set; }

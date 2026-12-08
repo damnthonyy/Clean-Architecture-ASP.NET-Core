@@ -1,8 +1,10 @@
 using System.Text;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Infrastructure;
 using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CleanArch.Domain.Services.Mail;
 using CleanArch.Infrastructure.FileExport;
+using CleanArch.Infrastructure.Identity;
 using CleanArch.Infrastructure.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,7 +60,8 @@ public class InfrastructureServiceRegistrationTests
             {
                 ["MailSettings:Mail"] = "noreply@example.com",
                 ["MailSettings:Host"] = "smtp.example.com",
-                ["MailSettings:Port"] = "2525"
+                ["MailSettings:Port"] = "2525",
+                ["JwtSettings:Issuer"] = "issuer"
             })
             .Build();
 
@@ -73,5 +76,7 @@ public class InfrastructureServiceRegistrationTests
         Assert.Equal("noreply@example.com", mail.Mail);
         Assert.Equal("smtp.example.com", mail.Host);
         Assert.Equal(2525, mail.Port);
+        Assert.IsType<JwtAccessTokenIssuer>(provider.GetService<IAccessTokenIssuer>());
+        Assert.Equal("issuer", provider.GetRequiredService<IOptions<JwtSettings>>().Value.Issuer);
     }
 }

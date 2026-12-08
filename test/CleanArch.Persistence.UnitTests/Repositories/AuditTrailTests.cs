@@ -3,6 +3,7 @@ using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Context;
+using CleanArch.Persistence.Identity;
 using CleanArch.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -85,19 +86,6 @@ public class PersistenceServiceRegistrationTests
         Assert.Contains((typeof(IEventRepository), typeof(EventRepository)), registered);
         Assert.Contains((typeof(IGenericRepositoryAsync<>), typeof(GenericRepository<>)), registered);
         Assert.Contains(services, d => d.ServiceType == typeof(ApplicationDbContext));
-    }
-
-    [Fact]
-    public void AddIdentityServices_RegistersAuthenticationService()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string> { ["JwtSettings:Key"] = "k" })
-            .Build();
-
-        var services = new ServiceCollection().AddIdentityServices(configuration);
-
-        Assert.Contains(services, d =>
-            d.ServiceType == typeof(IAuthenticationService) &&
-            d.ImplementationType == typeof(AuthenticationService));
+        Assert.Contains((typeof(IAccountStore), typeof(AccountStore)), registered);
     }
 }

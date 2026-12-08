@@ -1,47 +1,45 @@
-using CleanArch.Api.Configuration;
-using CleanArch.Application.Contracts.Persistence;
-using CleanArch.Domain.Services.Authentication;
+using CleanArch.Application.CQRS;
+using CleanArch.Application.Features.Account.Commands.Authenticate;
+using CleanArch.Application.Features.Account.Commands.ConfirmEmail;
+using CleanArch.Application.Features.Account.Commands.ForgotPassword;
+using CleanArch.Application.Features.Account.Commands.Register;
+using CleanArch.Application.Features.Account.Commands.ResetPassword;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace CleanArch.Api.Account;
 
 [Route("api/[controller]")]
 [ApiController]
-public class AccountController(
-    IAuthenticationService authenticationService,
-    IOptions<PublicUrlSettings> publicUrls) : ControllerBase
+public class AccountController(IDispatcher dispatcher) : ControllerBase
 {
-    // Links sent by email are built from configuration only. The Origin and Host headers are
-    // client-controlled: using them would let anyone make the API email a link to their own site.
-    private readonly string _apiBaseUrl = publicUrls.Value.Api.TrimEnd('/');
-
     [HttpPost("authenticate")]
-    public async Task<IActionResult> AuthenticateAsync(AuthenticationRequest request)
+    public async Task<IActionResult> AuthenticateAsync(AuthenticateCommand command)
     {
-        return Ok(await authenticationService.AuthenticateAsync(request));
+        return Ok(await dispatcher.Send(command));
     }
+
     [HttpPost("register")]
-    public async Task<IActionResult> RegisterAsync(RegistrationRequest request)
+    public async Task<IActionResult> RegisterAsync(RegisterCommand command)
     {
-        return Ok(await authenticationService.RegisterAsync(request, _apiBaseUrl));
+        return Ok(await dispatcher.Send(command));
     }
+
     [HttpGet("confirm-email")]
     public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string code)
     {
-        return Ok(await authenticationService.ConfirmEmailAsync(userId, code));
+        return Ok(await dispatcher.Send(new ConfirmEmailCommand { UserId = userId, Code = code }));
     }
+
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest model)
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordCommand command)
     {
-        await authenticationService.ForgotPassword(model, _apiBaseUrl);
+        await dispatcher.Send(command);
         return Ok();
     }
+
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword(ResetPasswordRequest model)
+    public async Task<IActionResult> ResetPassword(ResetPasswordCommand command)
     {
-
-        return Ok(await authenticationService.ResetPassword(model));
+        return Ok(await dispatcher.Send(command));
     }
-
 }

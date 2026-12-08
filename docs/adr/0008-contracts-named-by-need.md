@@ -7,7 +7,7 @@
 
 Application declares the interfaces it needs from the outside world in `Contracts/`, which outer layers implement (dependency inversion). The principle is right, but the folders are named after the layer expected to implement them: `Contracts/Persistence/` and `Contracts/Infrastructure/`.
 
-Application should not know who implements its needs. The naming is already wrong: `IAuthenticationService` sits in `Contracts/Persistence/` although it is not about data access, and it moves to Infrastructure ([ADR 0011](0011-authentication-in-infrastructure.md)).
+Application should not know who implements its needs. The naming is already wrong: `IAuthenticationService` sits in `Contracts/Persistence/` although it mostly issues tokens and sends emails; it is split by need in [ADR 0011](0011-authentication-in-infrastructure.md).
 
 Interfaces needed by Application also live outside it: `ILoggedInUserService` is in CrossCuttingConcerns, which Application does not reference ([ADR 0012](0012-remove-crosscuttingconcerns.md)).
 
@@ -18,7 +18,7 @@ Group contracts by **capability**:
 ```
 Application/Contracts/
 ├── Data/        IEventRepository, ICategoryRepository
-├── Identity/    IAuthenticationService, ICurrentUser
+├── Identity/    IAccountStore, IAccessTokenIssuer, IAccountLinks, ICurrentUser
 ├── Messaging/   IEmailService
 └── Export/      ICsvExporter
 ```
