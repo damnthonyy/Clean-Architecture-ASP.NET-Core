@@ -57,6 +57,15 @@ public class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task UnauthorizedException_Returns401_WithMessageAsDetail()
+    {
+        var (context, body, _) = await HandleAsync(new UnauthorizedException("Invalid credentials."));
+
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        Assert.Equal("Invalid credentials.", body.GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public async Task NotFoundException_Returns404_WithInstance()
     {
         var (context, body, _) = await HandleAsync(new NotFoundException("Event", 1));

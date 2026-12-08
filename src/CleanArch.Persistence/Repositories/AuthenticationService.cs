@@ -30,21 +30,26 @@ public class AuthenticationService(
     private readonly RoleManager<IdentityRole> _roleManager = roleManager;
     private readonly JwtSettings _jwtSettings = jwtSettings.Value;
 
+    // One message for an unknown email and a wrong password, so the API does not reveal which
+    // emails have an account. Same idea for confirmation and reset requests.
+    private const string InvalidCredentials = "Invalid credentials.";
+    private const string InvalidEmailConfirmation = "Invalid email confirmation request.";
+    private const string InvalidPasswordReset = "Invalid password reset request.";
+
     public async Task<BaseResponse<AuthenticationResponse>> AuthenticateAsync(AuthenticationRequest request)
     {
-        var user = await userManager.FindByEmailAsync(request.Email);
-        if (user == null)
-        {
-            throw new ApiException($"No Accounts Registered with {request.Email}.");
-        }
-        var result = await signInManager.PasswordSignInAsync(user.UserName, request.Password, false, lockoutOnFailure: false);
+        var user = await userManager.FindByEmailAsync(request.Email)
+            ?? throw new UnauthorizedException(InvalidCredentials);
+
+        // lockoutOnFailure: repeated wrong passwords lock the account (Identity defaults: 5 attempts, 5 minutes).
+        var result = await signInManager.PasswordSignInAsync(user.UserName, request.Password, false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
-            throw new ApiException($"Invalid Credentials for '{request.Email}'.");
+            throw new UnauthorizedException(InvalidCredentials);
         }
         if (!user.EmailConfirmed)
         {
-            throw new ApiException($"Account Not Confirmed for '{request.Email}'.");
+            throw new UnauthorizedException("Email address not confirmed.");
         }
         JwtSecurityToken jwtSecurityToken = await GenerateJWToken(user);
         AuthenticationResponse response = new AuthenticationResponse();
@@ -161,17 +166,31 @@ public class AuthenticationService(
 
     public async Task<BaseResponse<string>> ConfirmEmailAsync(string userId, string code)
     {
-        var user = await userManager.FindByIdAsync(userId);
-        code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
-        var result = await userManager.ConfirmEmailAsync(user, code);
-        if (result.Succeeded)
+        if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(code))
         {
-            return new BaseResponse<string>(user.Id, message: $"Account Confirmed for {user.Email}. You can now use the /api/Account/authenticate endpoint.");
+            throw new BadRequestException(InvalidEmailConfirmation);
         }
-        else
+
+        var user = await userManager.FindByIdAsync(userId)
+            ?? throw new BadRequestException(InvalidEmailConfirmation);
+
+        string decodedCode;
+        try
         {
-            throw new ApiException($"An error occured while confirming {user.Email}.");
+            decodedCode = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
         }
+        catch (FormatException)
+        {
+            throw new BadRequestException(InvalidEmailConfirmation);
+        }
+
+        var result = await userManager.ConfirmEmailAsync(user, decodedCode);
+        if (!result.Succeeded)
+        {
+            throw new BadRequestException(InvalidEmailConfirmation);
+        }
+
+        return new BaseResponse<string>(user.Id, message: $"Account Confirmed for {user.Email}. You can now use the /api/Account/authenticate endpoint.");
     }
 
     private RefreshToken GenerateRefreshToken(string ipAddress)
@@ -206,17 +225,16 @@ public class AuthenticationService(
 
     public async Task<BaseResponse<string>> ResetPassword(ResetPasswordRequest model)
     {
-        var account = await userManager.FindByEmailAsync(model.Email);
-        if (account == null) throw new ApiException($"No Accounts Registered with {model.Email}.");
+        var account = await userManager.FindByEmailAsync(model.Email)
+            ?? throw new BadRequestException(InvalidPasswordReset);
+
         var result = await userManager.ResetPasswordAsync(account, model.Token, model.Password);
-        if (result.Succeeded)
+        if (!result.Succeeded)
         {
-            return new BaseResponse<string>(model.Email, message: $"Password Resetted.");
+            throw new BadRequestException(InvalidPasswordReset);
         }
-        else
-        {
-            throw new ApiException($"Error occured while reseting the password.");
-        }
+
+        return new BaseResponse<string>(model.Email, message: "Password reset.");
     }
 
 

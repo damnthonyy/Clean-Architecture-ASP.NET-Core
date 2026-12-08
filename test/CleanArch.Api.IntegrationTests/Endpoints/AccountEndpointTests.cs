@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Services.Authentication;
@@ -25,7 +26,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     }
 
     [Fact]
-    public async Task Authenticate_WithWrongPassword_Fails()
+    public async Task Authenticate_WithWrongPassword_Returns401()
     {
         using var client = factory.CreateClient();
 
@@ -33,7 +34,20 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
             new AuthenticationRequest { Email = CleanArchApiFactory.SeededEmail, Password = "wrong-password" },
             CancellationToken);
 
-        Assert.False(response.IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authenticate_WithUnknownEmail_Returns401_WithoutRevealingTheEmail()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/account/authenticate",
+            new AuthenticationRequest { Email = "nobody@example.com", Password = "wrong-password" },
+            CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.DoesNotContain("nobody@example.com", await response.Content.ReadAsStringAsync(CancellationToken));
     }
 
     [Fact]
@@ -55,6 +69,49 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
             new AuthenticationRequest { Email = registration.Email, Password = registration.Password }, CancellationToken);
 
         Assert.True(registered.IsSuccessStatusCode, await registered.Content.ReadAsStringAsync(CancellationToken));
-        Assert.False(signIn.IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, signIn.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authenticate_AfterFiveWrongPasswords_LocksTheAccount()
+    {
+        using var client = factory.CreateClient();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var registration = new RegistrationRequest
+        {
+            FirstName = "Lockout",
+            LastName = "Test",
+            UserName = $"lock{suffix}",
+            Email = $"lock{suffix}@example.com",
+            Password = "Password@123"
+        };
+
+        var registered = await client.PostAsJsonAsync("/api/account/register", registration, CancellationToken);
+        var body = await registered.Content.ReadFromJsonAsync<BaseResponse<string>>(CancellationToken);
+        var link = new Uri(body!.Message[body.Message.IndexOf("http", StringComparison.Ordinal)..]);
+        var confirmed = await client.GetAsync($"/api/account/confirm-email{link.Query}", CancellationToken);
+        Assert.True(confirmed.IsSuccessStatusCode, await confirmed.Content.ReadAsStringAsync(CancellationToken));
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var wrong = await client.PostAsJsonAsync("/api/account/authenticate",
+                new AuthenticationRequest { Email = registration.Email, Password = "Wrong@123" }, CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        }
+
+        var rightPassword = await client.PostAsJsonAsync("/api/account/authenticate",
+            new AuthenticationRequest { Email = registration.Email, Password = registration.Password }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, rightPassword.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConfirmEmail_WithUnknownUser_Returns400()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/api/account/confirm-email?userId=unknown&code=Y29kZQ", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }

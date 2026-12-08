@@ -18,6 +18,7 @@ public sealed class GlobalExceptionHandler(
         {
             ValidationException => (StatusCodes.Status400BadRequest, "Validation failed", "One or more validation errors occurred."),
             BadRequestException => (StatusCodes.Status400BadRequest, "Bad request", exception.Message),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found", exception.Message),
             ApiException => (StatusCodes.Status500InternalServerError, "Request failed", exception.Message),
             // Never leak internal exception messages for unexpected errors.

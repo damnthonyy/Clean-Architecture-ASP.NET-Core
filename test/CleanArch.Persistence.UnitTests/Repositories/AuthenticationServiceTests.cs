@@ -104,6 +104,14 @@ public sealed class AuthenticationServiceTests : IDisposable
         };
     }
 
+    private async Task AuthenticateInNewScopeAsync(AuthenticationRequest request)
+    {
+        using var scope = _provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext =
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        await scope.ServiceProvider.GetRequiredService<AuthenticationService>().AuthenticateAsync(request);
+    }
+
     private static (string UserId, string Code) ParseVerificationUri(string message)
     {
         var uri = new Uri(message[message.IndexOf(Origin, StringComparison.Ordinal)..]);
@@ -138,21 +146,57 @@ public sealed class AuthenticationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task AuthenticateAsync_UnknownEmail_Throws()
+    public async Task AuthenticateAsync_UnknownEmail_ThrowsUnauthorized()
     {
-        var ex = await Assert.ThrowsAsync<ApiException>(() =>
+        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() =>
             _service.AuthenticateAsync(new AuthenticationRequest { Email = "nobody@example.com", Password = SeededPassword }));
 
-        Assert.StartsWith("No Accounts Registered", ex.Message);
+        Assert.Equal("Invalid credentials.", ex.Message);
     }
 
     [Fact]
-    public async Task AuthenticateAsync_WrongPassword_Throws()
+    public async Task AuthenticateAsync_WrongPassword_ThrowsUnauthorized()
     {
-        var ex = await Assert.ThrowsAsync<ApiException>(() =>
+        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() =>
             _service.AuthenticateAsync(new AuthenticationRequest { Email = SeededEmail, Password = "Wrong@123" }));
 
-        Assert.StartsWith("Invalid Credentials", ex.Message);
+        Assert.Equal("Invalid credentials.", ex.Message);
+    }
+
+    [Fact]
+    public async Task AuthenticateAsync_UnknownEmailAndWrongPassword_AreIndistinguishable()
+    {
+        var unknown = await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            _service.AuthenticateAsync(new AuthenticationRequest { Email = "nobody@example.com", Password = "Wrong@123" }));
+        var wrongPassword = await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            _service.AuthenticateAsync(new AuthenticationRequest { Email = SeededEmail, Password = "Wrong@123" }));
+
+        Assert.Equal(unknown.Message, wrongPassword.Message);
+        Assert.DoesNotContain("nobody@example.com", unknown.Message);
+    }
+
+    [Fact]
+    public async Task AuthenticateAsync_RepeatedWrongPasswords_LockTheAccount()
+    {
+        var registration = NewRegistration();
+        var registered = await _service.RegisterAsync(registration, Origin);
+        var (userId, code) = ParseVerificationUri(registered.Message);
+        await _service.ConfirmEmailAsync(userId, code);
+
+        // One scope per attempt, like one HTTP request each: the DbContext is NoTracking, so Identity
+        // attaches a fresh user instance on every update and cannot share a context across sign-ins.
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await Assert.ThrowsAsync<UnauthorizedException>(() =>
+                AuthenticateInNewScopeAsync(new AuthenticationRequest { Email = registration.Email, Password = "Wrong@123" }));
+        }
+
+        // Even the right password is refused while the account is locked.
+        await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            AuthenticateInNewScopeAsync(new AuthenticationRequest { Email = registration.Email, Password = registration.Password }));
+        using var freshScope = _provider.CreateScope();
+        var userManager = freshScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.True(await userManager.IsLockedOutAsync(await userManager.FindByIdAsync(userId)));
     }
 
     [Fact]
@@ -161,10 +205,10 @@ public sealed class AuthenticationServiceTests : IDisposable
         var registration = NewRegistration();
         await _service.RegisterAsync(registration, Origin);
 
-        var ex = await Assert.ThrowsAsync<ApiException>(() =>
+        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() =>
             _service.AuthenticateAsync(new AuthenticationRequest { Email = registration.Email, Password = registration.Password }));
 
-        Assert.StartsWith("Account Not Confirmed", ex.Message);
+        Assert.Equal("Email address not confirmed.", ex.Message);
     }
 
     [Fact]
@@ -249,7 +293,30 @@ public sealed class AuthenticationServiceTests : IDisposable
         var (userId, _) = ParseVerificationUri(registered.Message);
         var bogus = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes("not-a-token"));
 
-        await Assert.ThrowsAsync<ApiException>(() => _service.ConfirmEmailAsync(userId, bogus));
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => _service.ConfirmEmailAsync(userId, bogus));
+
+        Assert.Equal("Invalid email confirmation request.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("unknown-user-id", "Y29kZQ")]
+    [InlineData(null, "Y29kZQ")]
+    [InlineData("unknown-user-id", null)]
+    [InlineData("", "")]
+    public async Task ConfirmEmailAsync_UnknownUserOrMissingValues_ThrowsBadRequest(string userId, string code)
+    {
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => _service.ConfirmEmailAsync(userId, code));
+
+        Assert.Equal("Invalid email confirmation request.", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConfirmEmailAsync_MalformedCode_ThrowsBadRequest()
+    {
+        var registered = await _service.RegisterAsync(NewRegistration(), Origin);
+        var (userId, _) = ParseVerificationUri(registered.Message);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => _service.ConfirmEmailAsync(userId, "%%%not-base64%%%"));
     }
 
     [Fact]
@@ -283,27 +350,29 @@ public sealed class AuthenticationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ResetPassword_UnknownEmail_Throws()
+    public async Task ResetPassword_UnknownEmail_ThrowsSameErrorAsInvalidToken()
     {
-        await Assert.ThrowsAsync<ApiException>(() => _service.ResetPassword(new ResetPasswordRequest
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => _service.ResetPassword(new ResetPasswordRequest
         {
             Email = "nobody@example.com",
             Token = "x",
             Password = "NewPassword@456"
         }));
+
+        Assert.Equal("Invalid password reset request.", ex.Message);
     }
 
     [Fact]
     public async Task ResetPassword_InvalidToken_Throws()
     {
-        var ex = await Assert.ThrowsAsync<ApiException>(() => _service.ResetPassword(new ResetPasswordRequest
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => _service.ResetPassword(new ResetPasswordRequest
         {
             Email = SeededEmail,
             Token = "invalid",
             Password = "NewPassword@456"
         }));
 
-        Assert.StartsWith("Error occured while reseting", ex.Message);
+        Assert.Equal("Invalid password reset request.", ex.Message);
     }
 
     private sealed class NoUser : ILoggedInUserService
