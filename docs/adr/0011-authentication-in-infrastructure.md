@@ -23,7 +23,7 @@ Other defects found in this code:
 - `ApplicationUser`, the Identity `DbContext` part and the Identity seeds stay in **Persistence**: storing accounts is persistence.
 - `AuthenticationService`, JWT issuing and `JwtSettings` move to **Infrastructure/Identity**.
 - JWT bearer validation (how incoming requests are authenticated) moves to **Api**.
-- Account operations become use cases in `Application/Features/Account/` (`Register`, `Authenticate`, `ConfirmEmail`, `ForgotPassword`, `ResetPassword`) calling `IAuthenticationService`, like every other feature.
+- Account operations become use cases in `Application/UseCases/Account/` (`Register`, `Authenticate`, `ConfirmEmail`, `ForgotPassword`, `ResetPassword`) calling `IAuthenticationService`, like every other use case.
 - The unused refresh token is removed. Refresh tokens can be added later, properly stored and rotated, with their own ADR.
 - Email recipients come from configuration, never from code.
 

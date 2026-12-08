@@ -12,7 +12,7 @@ The code as it was before the architecture review is kept on the `old` branch.
 | [0004](0004-rich-model-for-event.md) | Rich model for Event only | Accepted |
 | [0005](0005-result-for-expected-failures.md) | Result for expected failures, exceptions for unexpected ones | Accepted |
 | [0006](0006-remove-cqrs-dispatcher.md) | Remove the CQRS dispatcher, inject handlers directly | Accepted |
-| [0007](0007-vertical-slices.md) | Vertical slices without Commands/Queries folders | Accepted |
+| [0007](0007-vertical-slices.md) | Vertical slices in `UseCases/`, without Commands/Queries folders | Accepted |
 | [0008](0008-contracts-named-by-need.md) | Contracts named by need, not by implementing layer | Accepted |
 | [0009](0009-specific-repositories-only.md) | Specific repositories only, remove the generic repository and IHasKey | Accepted |
 | [0010](0010-entity-configuration-in-persistence.md) | Entity configuration in Persistence | Accepted |
