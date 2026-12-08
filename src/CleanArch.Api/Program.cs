@@ -13,7 +13,6 @@ using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.FeatureManagement;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -37,7 +36,6 @@ builder.Services.AddPersistenceServices(builder.Configuration);
 // Must run before AddIdentityServices, which reads the key to configure token validation.
 var usesTemporaryJwtKey = JwtSigningKey.Ensure(builder.Configuration, builder.Environment);
 builder.Services.AddIdentityServices(builder.Configuration);
-builder.Services.AddFeatureManagement();
 
 builder.Services.AddOptions<PublicUrlSettings>()
     .Bind(builder.Configuration.GetSection(PublicUrlSettings.SectionName))

@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.FeatureManagement;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 
@@ -27,6 +29,9 @@ public static class IdentityServiceExtensions
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
 
+        // AuthenticationService dates tokens and only sends emails when the EnableEmailService flag is on.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddFeatureManagement();
         services.AddTransient<IAuthenticationService, AuthenticationService>();
 
         // Registered after AddIdentity, so JWT (not the Identity cookie) is the default API scheme.
