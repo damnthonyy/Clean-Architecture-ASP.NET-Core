@@ -36,6 +36,8 @@ services:
       ConnectionStrings__CleanArchConnectionString: "Server=sqlserver,1433;Database=CleanArchDb;User Id=sa;Password=${SA_PASSWORD:-CleanArch@Dev123};TrustServerCertificate=True"
       ConnectionStrings__CleanArchIdentityConnectionString: "Server=sqlserver,1433;Database=CleanArchDb;User Id=sa;Password=${SA_PASSWORD:-CleanArch@Dev123};TrustServerCertificate=True"
       HealthChecks__SelfUri: "http://localhost:8080/healthz"
+      # Base URL of the links emailed to users (confirmation, password reset), as seen from the host.
+      PublicUrls__Api: "http://localhost:8080"
     ports:
       - "8080:8080"
 

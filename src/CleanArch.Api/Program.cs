@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using CleanArch.Api.Configuration;
 using CleanArch.Api.ExceptionHandling;
 using CleanArch.Application;
 using CleanArch.CrossCuttingConcerns.Identity;
@@ -38,6 +39,11 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
 builder.Services.AddIdentityServices(builder.Configuration);
 builder.Services.AddFeatureManagement();
+
+builder.Services.AddOptions<PublicUrlSettings>()
+    .Bind(builder.Configuration.GetSection(PublicUrlSettings.SectionName))
+    .Validate(PublicUrlSettings.IsValid, $"{PublicUrlSettings.SectionName}:Api must be an absolute http(s) URL.")
+    .ValidateOnStart();
 
 // Exception handling: RFC 9457 problem details (application/problem+json), with a traceId on every error.
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>

@@ -1,10 +1,12 @@
 using CleanArch.Api.Account;
+using CleanArch.Api.Configuration;
 using CleanArch.Api.Controllers;
 using CleanArch.Application.Contracts.Persistence;
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Services.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace CleanArch.Api.UnitTests.Controllers;
@@ -15,11 +17,15 @@ public class AccountControllerTests
     private readonly DefaultHttpContext _httpContext = new();
     private readonly AccountController _controller;
 
+    private const string ConfiguredApiUrl = "https://api.example.com";
+
     public AccountControllerTests()
     {
         _httpContext.Request.Scheme = "https";
         _httpContext.Request.Host = new HostString("api.example.com");
-        _controller = new AccountController(_auth.Object)
+        _controller = new AccountController(
+            _auth.Object,
+            Options.Create(new PublicUrlSettings { Api = ConfiguredApiUrl + "/" }))
         {
             ControllerContext = new ControllerContext { HttpContext = _httpContext }
         };
@@ -38,25 +44,15 @@ public class AccountControllerTests
     }
 
     [Fact]
-    public async Task Register_UsesOriginHeader_WhenPresent()
+    public async Task Register_UsesConfiguredApiUrl_AndIgnoresClientHeaders()
     {
-        _httpContext.Request.Headers.Origin = "https://app.example.com";
+        _httpContext.Request.Headers.Origin = "https://attacker.example";
+        _httpContext.Request.Host = new HostString("attacker.example");
         var request = new RegistrationRequest();
 
         await _controller.RegisterAsync(request);
 
-        _auth.Verify(a => a.RegisterAsync(request, "https://app.example.com"), Times.Once);
-    }
-
-    [Fact]
-    public async Task Register_FallsBackToRequestBaseUrl_WithoutOriginHeader()
-    {
-        _httpContext.Request.PathBase = "/v";
-        var request = new RegistrationRequest();
-
-        await _controller.RegisterAsync(request);
-
-        _auth.Verify(a => a.RegisterAsync(request, "https://api.example.com/v"), Times.Once);
+        _auth.Verify(a => a.RegisterAsync(request, ConfiguredApiUrl), Times.Once);
     }
 
     [Fact]
@@ -71,14 +67,15 @@ public class AccountControllerTests
     }
 
     [Fact]
-    public async Task ForgotPassword_ReturnsOk_AndPassesOrigin()
+    public async Task ForgotPassword_ReturnsOk_AndPassesConfiguredApiUrl()
     {
+        _httpContext.Request.Headers.Origin = "https://attacker.example";
         var request = new ForgotPasswordRequest { Email = "a@b.c" };
 
         var result = await _controller.ForgotPassword(request);
 
         Assert.IsType<OkResult>(result);
-        _auth.Verify(a => a.ForgotPassword(request, "https://api.example.com"), Times.Once);
+        _auth.Verify(a => a.ForgotPassword(request, ConfiguredApiUrl), Times.Once);
     }
 
     [Fact]
@@ -104,5 +101,21 @@ public class MetaControllerTests
         var text = Assert.IsType<string>(Assert.IsType<OkObjectResult>(result.Result).Value);
         Assert.StartsWith("Version: ", text);
         Assert.Contains("Last Updated: ", text);
+    }
+}
+
+public class PublicUrlSettingsTests
+{
+    [Theory]
+    [InlineData("https://api.example.com", true)]
+    [InlineData("http://localhost:8080", true)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("api.example.com", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("ftp://api.example.com", false)]
+    public void IsValid_AcceptsOnlyAbsoluteHttpUrls(string api, bool expected)
+    {
+        Assert.Equal(expected, PublicUrlSettings.IsValid(new PublicUrlSettings { Api = api }));
     }
 }
