@@ -60,13 +60,13 @@ CleanArch.Application/
 UseCases/
 └── Events/
     ├── CreateEvent/
-    │   ├── CreateEventCommand.cs     input
-    │   ├── CreateEventValidator.cs   checks the input
-    │   └── CreateEventHandler.cs     does the work, returns Result<Guid>
+    │   ├── CreateEventCommand.cs      input
+    │   ├── CreateEventValidator.cs    checks the input
+    │   └── CreateEventHandler.cs      does the work, returns Result<Guid>
     └── GetEventsList/
-        ├── GetEventsListQuery.cs     input
-        ├── GetEventsListHandler.cs   does the work
-        └── EventListItem.cs          output
+        ├── GetEventsListQuery.cs      input
+        ├── GetEventsListHandler.cs    does the work
+        └── GetEventsListResponse.cs   output
 ```
 
 To understand a use case, open one folder. To delete it, delete one folder.
@@ -89,15 +89,33 @@ boundary, and each one belongs to the use case that defines that boundary. Data 
 | Shape | Example | Where it lives | Who sees it |
 |---|---|---|---|
 | **Input** | `CreateEventCommand`, `GetEventsListQuery` | In the use-case folder | Api builds it from the HTTP request |
-| **Output** | `EventListItem`, `EventDetail` | In the use-case folder | Api returns it as JSON |
+| **Output** | `GetEventsListResponse`, `GetEventDetailResponse` | In the use-case folder | Api returns it as JSON |
 | **Entity** | `Event`, `Category` | Domain | Application and Persistence only; **never returned by the API** |
 
 Example: `GET /api/v1/events` → the controller calls `GetEventsListHandler` → the handler asks `IEventRepository`
-for the events → it returns a list of `EventListItem` (id, name, date), not the `Event` entities.
+for the events → it returns a `GetEventsListResponse` whose `Items` hold id, name and date, not the `Event` entities.
+
+### Naming: the suffix tells the direction
+
+Every type in a use-case folder is named **use case + suffix**. The use case starts with a verb and is the folder name.
+
+| Suffix | Means | Example |
+|---|---|---|
+| `Command` | input, changes state | `CreateEventCommand` |
+| `Query` | input, only reads | `GetEventDetailQuery` |
+| `Response` | output | `GetEventDetailResponse` |
+| `Handler` | does the work | `CreateEventHandler` |
+| `Validator` | checks the input | `CreateEventValidator` |
+
+So `Command` or `Query` means it comes in, `Response` means it goes out, and the prefix tells which use case owns it.
+
+- At most one `Response` per use case. If the use case returns only an id or nothing, there is none.
+- A list is wrapped: `GetEventsListResponse { Items }`.
+- A type inside an output is a nested record: `GetEventDetailResponse.Category`. Nobody else can reuse it by accident.
+- `Dto`, `Vm` and `Request` are not used in Application. `Request` is kept for HTTP bodies in Api.
 
 Why not one central folder? Because two use cases would soon share a DTO, then one of them needs an extra field and
-the other one changes by accident. A DTO used by several use cases of the same area may live in the area folder
-(`UseCases/Events/`), and that should stay rare.
+the other one changes by accident. Details and the list of renames: [ADR 0007](adr/0007-vertical-slices.md).
 
 ## Where do I add...?
 

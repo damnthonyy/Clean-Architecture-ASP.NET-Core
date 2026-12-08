@@ -29,4 +29,4 @@ Every interface Application depends on is declared in `Application/Contracts`, n
 
 - Swapping an implementation (SMTP to an email API, SQL Server to another store) changes no namespace in Application.
 - `ILoggedInUserService` becomes `ICurrentUser` in `Contracts/Identity`.
-- A contract that depends on one use case's types (`ICsvExporter` takes `EventExportDto`) is acceptable but should stay rare.
+- A contract that depends on one use case's types is avoided: types exchanged with a contract live next to it (`Contracts/Export/EventExportRow`, [ADR 0007](0007-vertical-slices.md)).
