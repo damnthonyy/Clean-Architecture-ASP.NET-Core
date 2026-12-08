@@ -34,7 +34,7 @@ Naming rules:
 - outputs are named after what they are (`EventListItem`, `EventDetail`), without `Dto` or `Vm` suffixes;
 - everything a use case needs lives in its folder; a type shared by several use cases of one feature goes in the feature folder.
 
-**Mapping (proposed, pending confirmation):** mapping is written by hand inside each use case, or as a LINQ projection in the repository query. Mapster is removed.
+Mapping is written by hand inside each use case, or as a LINQ projection in the repository query. Mapster is removed.
 
 ## Consequences
 
