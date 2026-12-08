@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <!-- Identity stores (IdentityUser) and HTTP features come from the shared framework. -->
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
+  <!-- No PackageReference, no FrameworkReference: Domain depends on the base class library only (ADR 0002). -->
 
 </Project>

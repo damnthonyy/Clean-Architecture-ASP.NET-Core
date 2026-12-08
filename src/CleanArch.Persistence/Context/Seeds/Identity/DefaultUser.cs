@@ -1,7 +1,6 @@
-using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
+using CleanArch.Persistence.Identity;
 
-namespace CleanArch.Persistence.Context.Seeds;
+namespace CleanArch.Persistence.Context.Seeds.Identity;
 
 public static class DefaultUser
 {
@@ -11,9 +10,9 @@ public static class DefaultUser
             {
                 new ApplicationUser
                 {
-                    Id = Constants.SuperAdminUser,
+                    Id = SeedIds.SuperAdminUser,
                     SecurityStamp = "B7E5C3A1D9F24E6A8C0B1D3F5E7A9C2B",
-                    ConcurrencyStamp = Constants.SuperAdminUser,
+                    ConcurrencyStamp = SeedIds.SuperAdminUser,
                     UserName = "superadmin",
                     Email = "superadmin@gmail.com",
                     FirstName = "Amit",
@@ -27,9 +26,9 @@ public static class DefaultUser
                 },
                 new ApplicationUser
                 {
-                    Id = Constants.BasicUser,
+                    Id = SeedIds.BasicUser,
                     SecurityStamp = "C8F6D4B2EA035F7B9D1C2E4A6F8B0D3C",
-                    ConcurrencyStamp = Constants.BasicUser,
+                    ConcurrencyStamp = SeedIds.BasicUser,
                     UserName = "basicuser",
                     Email = "basicuser@gmail.com",
                     FirstName = "Basic",

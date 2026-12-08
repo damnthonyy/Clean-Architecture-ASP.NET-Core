@@ -1,0 +1,3 @@
+- [Home](README.md)
+- [Architecture](architecture.md)
+- [Decision records](adr/README.md)

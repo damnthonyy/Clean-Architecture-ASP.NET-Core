@@ -134,7 +134,7 @@ namespace CleanArch.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CleanArch.Domain.Entities.AuditTrail", b =>
+            modelBuilder.Entity("CleanArch.Persistence.Auditing.AuditTrail", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

@@ -1,46 +1,52 @@
-using CleanArch.Application.Contracts.Persistence;
-using CleanArch.Domain.Services.Authentication;
+using CleanArch.Api.ExceptionHandling;
+using CleanArch.Application.UseCases.Account.Authenticate;
+using CleanArch.Application.UseCases.Account.ConfirmEmail;
+using CleanArch.Application.UseCases.Account.ForgotPassword;
+using CleanArch.Application.UseCases.Account.Register;
+using CleanArch.Application.UseCases.Account.ResetPassword;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.Account;
 
 [Route("api/[controller]")]
 [ApiController]
-public class AccountController(IAuthenticationService authenticationService) : ControllerBase
+public class AccountController : ControllerBase
 {
     [HttpPost("authenticate")]
-    public async Task<IActionResult> AuthenticateAsync(AuthenticationRequest request)
-    {
-        return Ok(await authenticationService.AuthenticateAsync(request));
-    }
+    [ProducesResponseType<AuthenticateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Authenticate(
+        AuthenticateCommand command, [FromServices] AuthenticateHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
+
+    /// <summary>Returns the new user's id. The confirmation link is sent by email.</summary>
     [HttpPost("register")]
-    public async Task<IActionResult> RegisterAsync(RegistrationRequest request)
-    {
-        return Ok(await authenticationService.RegisterAsync(request, GetOrigin()));
-    }
+    [ProducesResponseType<string>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Register(
+        RegisterCommand command, [FromServices] RegisterHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
+
     [HttpGet("confirm-email")]
-    public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string code)
-    {
-        return Ok(await authenticationService.ConfirmEmailAsync(userId, code));
-    }
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromQuery] string userId, [FromQuery] string code, [FromServices] ConfirmEmailHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new ConfirmEmailCommand { UserId = userId, Code = code }, cancellationToken)).ToActionResult();
+
+    /// <summary>Always succeeds for a well-formed email, whether an account exists or not.</summary>
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest model)
-    {
-        await authenticationService.ForgotPassword(model, GetOrigin());
-        return Ok();
-    }
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordCommand command, [FromServices] ForgotPasswordHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
+
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword(ResetPasswordRequest model)
-    {
-
-        return Ok(await authenticationService.ResetPassword(model));
-    }
-
-    // Browsers send Origin on cross-origin POSTs; API clients (curl, Postman, services) often don't.
-    // Fall back to this API's own base URL so confirmation/reset links are always absolute.
-    private string GetOrigin() =>
-        Request.Headers.Origin.FirstOrDefault() is { Length: > 0 } origin
-            ? origin
-            : $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
-
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordCommand command, [FromServices] ResetPasswordHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 }

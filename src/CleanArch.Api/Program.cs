@@ -1,20 +1,18 @@
 using Asp.Versioning;
+using CleanArch.Api.Configuration;
 using CleanArch.Api.ExceptionHandling;
+using CleanArch.Api.Extensions;
+using CleanArch.Api.Services;
+using CleanArch.Api.Swagger;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application;
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
-using CleanArch.CrossCuttingConcerns.Utility;
-using CleanArch.Domain.Services.Configuration;
 using CleanArch.Infrastructure;
-using CleanArch.Infrastructure.Identity;
-using CleanArch.Infrastructure.OS;
 using CleanArch.Persistence;
 using CleanArch.Persistence.Context;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.FeatureManagement;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -31,13 +29,19 @@ builder.Services.AddSerilog((services, logger) => logger
 // Application layers
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddApplicationServices();
-builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
-builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+builder.Services.AddApplicationServices(builder.Configuration);
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IAccountLinks, AccountLinks>();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
-builder.Services.AddIdentityServices(builder.Configuration);
-builder.Services.AddFeatureManagement();
+// Must run before AddJwtAuthentication, which reads the key to configure token validation.
+var usesTemporaryJwtKey = JwtSigningKey.Ensure(builder.Configuration, builder.Environment);
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
+builder.Services.AddOptions<PublicUrlSettings>()
+    .Bind(builder.Configuration.GetSection(PublicUrlSettings.SectionName))
+    .Validate(PublicUrlSettings.IsValid, $"{PublicUrlSettings.SectionName}:Api must be an absolute http(s) URL.")
+    .ValidateOnStart();
 
 // Exception handling: RFC 9457 problem details (application/problem+json), with a traceId on every error.
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -47,7 +51,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // CORS
 builder.Services.AddCors(options =>
 {
-    // Content-Disposition is exposed so browser clients (CleanArch.App) can read the CSV export's file name.
+    // Content-Disposition is exposed so browser clients can read the CSV export's file name.
     options.AddPolicy("AllowedOrigins", policy => policy
         .WithOrigins(appSettings.CORS.AllowedOrigins)
         .AllowAnyMethod()
@@ -100,6 +104,8 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Version = "v1", Title = "CleanArch.Api v1" });
 
+    options.CustomSchemaIds(SchemaIds.For);
+
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Paste the token only (no 'Bearer ' prefix).",
@@ -119,6 +125,13 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+if (usesTemporaryJwtKey)
+{
+    app.Logger.LogWarning(
+        "No JwtSettings:Key configured: using a temporary key, tokens will be invalid after a restart. " +
+        "Run 'dotnet user-secrets set \"JwtSettings:Key\" \"<at least 32 characters>\"' in src/CleanArch.Api to keep one.");
+}
 
 // Apply pending EF Core migrations (Identity + application tables live in ApplicationDbContext).
 using (var scope = app.Services.CreateScope())

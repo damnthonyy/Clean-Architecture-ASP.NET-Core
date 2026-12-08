@@ -61,15 +61,13 @@ Architecture Pattern
     - [x] Onion architecture
 
 Design Pattern
-- [x] CQRS design pattern
+- [x] Use cases as vertical slices (`UseCases/{Area}/{UseCase}`: command or query, handler, validator, response), handlers injected directly into controllers
+- [x] Result pattern (`Result` / `Error`): expected failures are return values, mapped to HTTP status codes in one place
 - [ ] Decorator design pattern
-- [x] Mediator design pattern (lightweight custom CQRS dispatcher - no MediatR dependency)
-    - [x] Dispatcher pipeline support (`IPipelineBehavior`) for cross-cutting steps around commands and queries
 - [x] Repository design pattern
-- [x] Generic Repository pattern (`IGenericRepositoryAsync<T>`)
 - [x] Value Object pattern
 - [x] Options pattern (`IOptions<JwtSettings>`, `IOptions<MailSettings>`)
-- [x] Unit of work 
+- [x] Unit of work (`IUnitOfWork`: one save per use case)
 - [x] Factory design pattern
  
 Backend
@@ -77,7 +75,6 @@ Backend
 - [x] Framework: .NET 10 (LTS), ASP.NET Core 10
 
 UI
-- [x] Blazor WebAssembly client (`CleanArch.App`) calling the Web API
     - [x] JWT sign-in, registration and email confirmation, with protected routes
     - [x] Dashboard, categories, and events (list, details, create, edit, delete, CSV export)
     - [x] API errors (RFC 9457 problem details) shown inline, with validation messages
@@ -97,7 +94,6 @@ Service
 Feature
 - [x] Dataseeding
 - [x] Global exception handler (`IExceptionHandler` + RFC 9457 `ProblemDetails`)
-- [x] Mapster (object mapping)
 - [x] Fluent validation
 - [x] Serilog (console + rolling file)
 - [x] Swagger UI (Swashbuckle, OpenAPI 3)
@@ -115,7 +111,7 @@ Feature
 Authentication
 - [x] JWT Authentication with ASP.NET Core Identity
 - [x] Account flows: register, email confirmation, forgot password and reset password
-- [ ] Refresh tokens (tokens are generated and returned; `/refresh-token` endpoint pending)
+- [ ] Refresh tokens (not implemented; see ADR 0011)
 - [x] Role seeding (default roles and users); role/policy-based authorization pending
 
 Monitoring tool
@@ -148,47 +144,61 @@ Tooling
 - [x] Central package management (Directory.Packages.props) with NuGet vulnerability audit
 - [x] SDK pinned via global.json; dotnet-ef as a local tool (dotnet-tools.json)
 
+## Architecture
+
+How the layers are cut, where things go and why: [architecture.md](architecture.md).
+Each decision is recorded in [adr/](adr/README.md).
+
 ## Running with Docker
 
 ```bash
 docker compose up --build
 ```
 
-This starts SQL Server 2022, the API and the Blazor UI; migrations and seed data are applied on startup.
+This starts SQL Server 2022 and the API; migrations and seed data are applied on startup.
 
 | What | URL |
 | --- | --- |
-| Blazor UI | http://localhost:8081 |
 | Swagger | http://localhost:8080/swagger |
 | Health check UI | http://localhost:8080/healthcheck-ui |
 
 Sign in with `superadmin@gmail.com` / `Password@123`. Override the SQL `sa` password with the `SA_PASSWORD` environment variable.
-The UI container reads the API's address from `API_BASE_URL` (default `http://localhost:8080/`).
 
 ## Running locally
 
-Start the API and the Blazor UI in two terminals (the API needs SQL Server; see `ConnectionStrings` in `appsettings.json`):
+The API needs SQL Server; see `ConnectionStrings` in `appsettings.json`.
 
 ```bash
 dotnet run --project src/CleanArch.Api --launch-profile CleanArch.Api   # https://localhost:5001
-dotnet run --project src/CleanArch.App                                  # https://localhost:7200
 ```
 
-The UI calls the API at `ApiBaseUrl` in `src/CleanArch.App/wwwroot/appsettings.json`. The UI's origin must be listed in
-the API's `CORS:AllowedOrigins`; `https://localhost:7200`, `http://localhost:5200` and `http://localhost:8081` already are.
+The front end lives in its own repository. Its origin must be listed in the API's `CORS:AllowedOrigins`;
+`http://localhost:3000` already is.
+
+## Configuration and secrets
+
+No secret is stored in the repository.
+
+| Setting | Development | Other environments |
+| --- | --- | --- |
+| `JwtSettings:Key` (at least 32 bytes) | Optional. Without it, a temporary key is generated at startup and tokens stop working after a restart. To keep one: `dotnet user-secrets set "JwtSettings:Key" "<value>" --project src/CleanArch.Api` | **Required** (`JwtSettings__Key` environment variable or a secret store). The API refuses to start without it. |
+| `PublicUrls:Api` | `https://localhost:5001` (in `appsettings.Development.json`) | **Required**: the public base URL of the API, used in the links emailed to users. |
+| `Notifications:AdminEmail` | Optional | Optional. Receives an email when an event is created. |
+
+The JWT key that used to be committed in `appsettings.json` is public: never use it in any environment.
 
 ## Tests
 
 | Project | Framework | Covers |
 | --- | --- | --- |
-| `CleanArch.Domain.UnitTests` | xUnit v3 | `BaseResponse`, `ValueObject`, entities, request validation attributes |
-| `CleanArch.Application.UnitTests` | xUnit v3 | Every command/query handler and validator, CQRS dispatcher, mappings, exceptions |
-| `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, logged-in user, clock, service registration |
-| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data, `AuthenticationService` (real Identity over EF InMemory) |
-| `CleanArch.Api.UnitTests` | xUnit v3 | Controllers (mocked dispatcher), global exception handler, Swagger file-result filter |
-| `CleanArch.App.UnitTests` | xUnit v3 | Blazor client: API client and error mapping, JWT parsing, auth state, bearer-token handler |
+| `CleanArch.Domain.UnitTests` | xUnit v3 | `ValueObject`, entities, `Event` invariants |
+| `CleanArch.Application.UnitTests` | xUnit v3 | Every use case handler and validator (account use cases included), `Result`, service registration |
+| `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, JWT issuing, service registration |
+| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data and seed ids, `AccountStore` (real Identity over EF InMemory) |
+| `CleanArch.Api.UnitTests` | xUnit v3 | `Result` to HTTP mapping, global exception handler, current user, account links, JWT signing key, Swagger schema ids and file-result filter |
 | `CleanArch.Persistence.IntegrationTests` | xUnit v3 | Migrations and repositories against real SQL Server |
-| `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints and JWT auth against real SQL Server |
+| `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints, status codes and JWT auth against real SQL Server (emails captured in memory) |
+| `CleanArch.ArchitectureTests` | xUnit v3 + ArchUnitNET | Dependency rules between layers: Domain has no dependency, Application knows neither HTTP nor EF Core, controllers only call use cases |
 
 The integration tests use [Testcontainers](https://dotnet.testcontainers.org/) to start a throwaway SQL Server
 container per test assembly, so Docker must be running. To run only the unit tests:

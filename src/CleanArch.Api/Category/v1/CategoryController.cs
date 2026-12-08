@@ -1,40 +1,31 @@
 using CleanArch.Api.Controllers;
-using CleanArch.Application.Features.Categories.Commands.CreateCategory;
-using CleanArch.Application.Features.Categories.Queries.GetCategoriesList;
-using CleanArch.Application.Features.Categories.Queries.GetCategoriesListWithEvents;
-using Microsoft.AspNetCore.Authorization;
+using CleanArch.Api.ExceptionHandling;
+using CleanArch.Application.UseCases.Categories.CreateCategory;
+using CleanArch.Application.UseCases.Categories.GetCategoriesList;
+using CleanArch.Application.UseCases.Categories.GetCategoriesListWithEvents;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.Category.v1;
 
 public class CategoryController : BaseController
 {
-
     [HttpGet("all", Name = "GetAllCategories")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<CategoryListVm>>> GetAllCategories()
-    {
-        var dtos = await Dispatcher.Query(new GetCategoriesListQuery());
-        return Ok(dtos);
-    }
+    [ProducesResponseType<GetCategoriesListResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllCategories([FromServices] GetCategoriesListHandler handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(cancellationToken));
 
-    [Authorize]
     [HttpGet("allwithevents", Name = "GetCategoriesWithEvents")]
-    [ProducesDefaultResponseType]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<CategoryEventListVm>>> GetCategoriesWithEvents(bool includeHistory)
-    {
-        GetCategoriesListWithEventsQuery getCategoriesListWithEventsQuery = new GetCategoriesListWithEventsQuery() { IncludeHistory = includeHistory };
+    [ProducesResponseType<GetCategoriesListWithEventsResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCategoriesWithEvents(
+        bool includeHistory, [FromServices] GetCategoriesListWithEventsHandler handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new GetCategoriesListWithEventsQuery { IncludeHistory = includeHistory }, cancellationToken));
 
-        var dtos = await Dispatcher.Query(getCategoriesListWithEventsQuery);
-        return Ok(dtos);
-    }
-
-    [Authorize]
+    /// <summary>Returns the new category's id.</summary>
     [HttpPost(Name = "AddCategory")]
-    public async Task<ActionResult<CreateCategoryCommandResponse>> Create([FromBody] CreateCategoryCommand createCategoryCommand)
-    {
-        var response = await Dispatcher.Send(createCategoryCommand);
-        return Ok(response);
-    }
+    [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateCategoryCommand command, [FromServices] CreateCategoryHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 }

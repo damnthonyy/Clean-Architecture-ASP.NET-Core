@@ -1,5 +1,5 @@
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Domain.Entities;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -15,6 +15,11 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
 {
     protected const string TestUserId = "integration-test-user";
     protected static readonly DateTime FixedUtcNow = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>An event on <paramref name="date"/>, scheduled the day before (so past dates are allowed).</summary>
+    protected static Event ScheduledEvent(string name, DateTime date, Guid categoryId) =>
+        new(name, null, date, categoryId, now: date.AddDays(-1));
+    protected static readonly TimeProvider Clock = new FakeClock();
 
     private IDbContextTransaction _transaction;
 
@@ -43,20 +48,18 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
             .UseSqlServer(connectionString)
             .Options;
 
-        return new ApplicationDbContext(options, new FakeLoggedInUser(), new FakeClock());
+        return new ApplicationDbContext(options, new FakeLoggedInUser(), Clock);
     }
 
-    private sealed class FakeLoggedInUser : ILoggedInUserService
+    private sealed class FakeLoggedInUser : ICurrentUser
     {
         public bool IsAuthenticated => true;
         public string UserId => TestUserId;
     }
 
-    private sealed class FakeClock : IDateTimeProvider
+    private sealed class FakeClock : TimeProvider
     {
-        public DateTime Now => FixedUtcNow;
-        public DateTime UtcNow => FixedUtcNow;
-        public DateTimeOffset OffsetNow => FixedUtcNow;
-        public DateTimeOffset OffsetUtcNow => FixedUtcNow;
+        public override DateTimeOffset GetUtcNow() => FixedUtcNow;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }
