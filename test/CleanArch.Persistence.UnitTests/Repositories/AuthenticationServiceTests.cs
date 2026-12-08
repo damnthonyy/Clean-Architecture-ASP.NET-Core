@@ -190,9 +190,13 @@ public sealed class AuthenticationServiceTests : IDisposable
     {
         _featureManager.Setup(f => f.IsEnabledAsync(nameof(FeatureManagement.EnableEmailService))).ReturnsAsync(true);
 
-        await _service.RegisterAsync(NewRegistration(), Origin);
+        var registration = NewRegistration();
 
-        Assert.Equal("Confirm Registration", Assert.Single(_sentEmails).Subject);
+        await _service.RegisterAsync(registration, Origin);
+
+        var email = Assert.Single(_sentEmails);
+        Assert.Equal("Confirm Registration", email.Subject);
+        Assert.Equal(registration.Email, email.ToEmail);
     }
 
     [Fact]

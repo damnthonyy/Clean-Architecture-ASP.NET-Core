@@ -31,7 +31,7 @@ builder.Services.AddSerilog((services, logger) => logger
 // Application layers
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
 builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 builder.Services.AddInfrastructureServices(builder.Configuration);

@@ -87,8 +87,7 @@ public class AuthenticationService(
 
                 if (await featureManager.IsEnabledAsync(nameof(FeatureManagement.EnableEmailService)))
                 {
-                    // Todo: Sending email notification to admin address
-                    var email = new MailRequest() { ToEmail = "amit.naik8103@gmail.com", Body = $"Please confirm your account by visiting this URL {verificationUri}", Subject = "Confirm Registration" };
+                    var email = new MailRequest() { ToEmail = user.Email, Body = $"Please confirm your account by visiting this URL {verificationUri}", Subject = "Confirm Registration" };
                     await emailService.SendEmailAsync(email);
                 }
                 return new BaseResponse<string>(user.Id, message: $"User Registered. Please confirm your account by visiting this URL {verificationUri}");

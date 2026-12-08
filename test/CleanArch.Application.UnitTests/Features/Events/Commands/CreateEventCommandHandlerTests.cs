@@ -2,10 +2,12 @@ using CleanArch.Application.Contracts.Infrastructure;
 using CleanArch.Application.Contracts.Persistence;
 using CleanArch.Application.Exceptions;
 using CleanArch.Application.Features.Events.Commands.CreateEvent;
+using CleanArch.Application.Settings;
 using CleanArch.Application.UnitTests.Common;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Services.Mail;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace CleanArch.Application.UnitTests.Features.Events.Commands;
@@ -28,8 +30,17 @@ public class CreateEventCommandHandlerTests
             e.Id = _generatedId;
             return e;
         });
-        _handler = new CreateEventCommandHandler(MapperFactory.Create(), _repository.Object, _emailService.Object, _logger.Object);
+        _handler = CreateHandler(AdminEmail);
     }
+
+    private const string AdminEmail = "admin@example.com";
+
+    private CreateEventCommandHandler CreateHandler(string adminEmail) => new(
+        MapperFactory.Create(),
+        _repository.Object,
+        _emailService.Object,
+        Options.Create(new NotificationSettings { AdminEmail = adminEmail }),
+        _logger.Object);
 
     private static CreateEventCommand ValidCommand() => new()
     {
@@ -55,12 +66,25 @@ public class CreateEventCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ValidCommand_SendsNotificationEmail()
+    public async Task Handle_ValidCommand_SendsNotificationEmail_ToConfiguredAdmin()
     {
         await _handler.Handle(ValidCommand(), Ct);
 
         _emailService.Verify(s => s.SendEmailAsync(It.Is<MailRequest>(m =>
+            m.ToEmail == AdminEmail &&
             m.Subject == "A new event was created" && m.Body.Contains("Rock night"))), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task Handle_WithoutConfiguredAdmin_CreatesEvent_AndSendsNoEmail(string adminEmail)
+    {
+        var id = await CreateHandler(adminEmail).Handle(ValidCommand(), Ct);
+
+        Assert.Equal(_generatedId, id);
+        _emailService.Verify(s => s.SendEmailAsync(It.IsAny<MailRequest>()), Times.Never);
     }
 
     [Fact]

@@ -4,7 +4,9 @@ using CleanArch.Application.Contracts.Persistence;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Services.Mail;
 using CleanArch.Application.CQRS;
+using CleanArch.Application.Settings;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CleanArch.Application.Features.Events.Commands.CreateEvent;
 
@@ -12,9 +14,12 @@ public class CreateEventCommandHandler(
     IMapper mapper,
     IEventRepository eventRepository,
     IEmailService emailService,
+    IOptions<NotificationSettings> notificationSettings,
     ILogger<CreateEventCommandHandler> logger)
     : ICommandHandler<CreateEventCommand, Guid>
 {
+    private readonly string _adminEmail = notificationSettings.Value.AdminEmail;
+
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken cancellationToken)
     {
         var validator = new CreateEventCommandValidator(eventRepository);
@@ -29,8 +34,12 @@ public class CreateEventCommandHandler(
 
         @event = await eventRepository.AddAsync(@event);
 
-        // Todo: Sending email notification to admin address
-        var email = new MailRequest() { ToEmail = "amit.naik8103@gmail.com", Body = $"A new event was created: {request}", Subject = "A new event was created" };
+        if (string.IsNullOrWhiteSpace(_adminEmail))
+        {
+            return @event.Id;
+        }
+
+        var email = new MailRequest() { ToEmail = _adminEmail, Body = $"A new event was created: {request}", Subject = "A new event was created" };
 
         try
         {
