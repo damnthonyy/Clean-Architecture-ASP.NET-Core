@@ -8,7 +8,6 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/CleanArch.Api/CleanArch.Api.csproj src/CleanArch.Api/
 COPY src/CleanArch.Application/CleanArch.Application.csproj src/CleanArch.Application/
-COPY src/CleanArch.CrossCuttingConcerns/CleanArch.CrossCuttingConcerns.csproj src/CleanArch.CrossCuttingConcerns/
 COPY src/CleanArch.Domain/CleanArch.Domain.csproj src/CleanArch.Domain/
 COPY src/CleanArch.Infrastructure/CleanArch.Infrastructure.csproj src/CleanArch.Infrastructure/
 COPY src/CleanArch.Persistence/CleanArch.Persistence.csproj src/CleanArch.Persistence/

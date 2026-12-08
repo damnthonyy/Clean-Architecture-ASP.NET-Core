@@ -4,6 +4,7 @@ using CleanArch.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CleanArch.Persistence;
 
@@ -16,6 +17,9 @@ public static class PersistenceServiceRegistration
             options.UseSqlServer(
                 configuration.GetConnectionString("CleanArchConnectionString"),
                 sql => sql.EnableRetryOnFailure()));
+
+        // The DbContext stamps CreatedDate/LastModifiedDate with the current time.
+        services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped(typeof(IGenericRepositoryAsync<>), typeof(GenericRepository<>));
 

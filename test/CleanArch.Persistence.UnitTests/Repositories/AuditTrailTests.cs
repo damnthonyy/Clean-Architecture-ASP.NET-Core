@@ -1,6 +1,5 @@
 using CleanArch.Application.Contracts.Persistence;
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Context;
@@ -53,9 +52,9 @@ public class AuditTrailTests : RepositoryTestBase
     [Fact]
     public async Task SaveChanges_WithoutLoggedInUser_SkipsAuditTrail()
     {
-        var anonymous = new Mock<ILoggedInUserService>();
-        var clock = new Mock<IDateTimeProvider>();
-        clock.SetupGet(c => c.UtcNow).Returns(FixedUtcNow);
+        var anonymous = new Mock<ICurrentUser>();
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(FixedUtcNow));
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase($"anon-{Guid.NewGuid()}")
             .Options;

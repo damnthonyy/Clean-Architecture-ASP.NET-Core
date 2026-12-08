@@ -1,14 +1,12 @@
 using Asp.Versioning;
 using CleanArch.Api.Configuration;
 using CleanArch.Api.ExceptionHandling;
+using CleanArch.Api.Services;
+using CleanArch.Api.Swagger;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application;
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
-using CleanArch.CrossCuttingConcerns.Utility;
 using CleanArch.Domain.Services.Configuration;
 using CleanArch.Infrastructure;
-using CleanArch.Infrastructure.Identity;
-using CleanArch.Infrastructure.OS;
 using CleanArch.Persistence;
 using CleanArch.Persistence.Context;
 using HealthChecks.UI.Client;
@@ -33,8 +31,7 @@ builder.Services.AddSerilog((services, logger) => logger
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplicationServices(builder.Configuration);
-builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
-builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
 // Must run before AddIdentityServices, which reads the key to configure token validation.

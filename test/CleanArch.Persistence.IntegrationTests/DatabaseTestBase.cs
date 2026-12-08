@@ -1,5 +1,4 @@
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -46,17 +45,14 @@ public abstract class DatabaseTestBase(SqlServerContainer sqlServer) : IAsyncLif
         return new ApplicationDbContext(options, new FakeLoggedInUser(), new FakeClock());
     }
 
-    private sealed class FakeLoggedInUser : ILoggedInUserService
+    private sealed class FakeLoggedInUser : ICurrentUser
     {
         public bool IsAuthenticated => true;
         public string UserId => TestUserId;
     }
 
-    private sealed class FakeClock : IDateTimeProvider
+    private sealed class FakeClock : TimeProvider
     {
-        public DateTime Now => FixedUtcNow;
-        public DateTime UtcNow => FixedUtcNow;
-        public DateTimeOffset OffsetNow => FixedUtcNow;
-        public DateTimeOffset OffsetUtcNow => FixedUtcNow;
+        public override DateTimeOffset GetUtcNow() => FixedUtcNow;
     }
 }

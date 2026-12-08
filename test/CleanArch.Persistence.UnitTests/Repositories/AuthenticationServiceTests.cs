@@ -2,8 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using CleanArch.Application.Contracts.Infrastructure;
 using CleanArch.Application.Exceptions;
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Enum;
 using CleanArch.Domain.Services.Authentication;
@@ -57,8 +56,8 @@ public sealed class AuthenticationServiceTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddHttpContextAccessor();
-        services.AddSingleton<ILoggedInUserService, NoUser>();
-        services.AddSingleton<IDateTimeProvider, SystemClock>();
+        services.AddSingleton<ICurrentUser, NoUser>();
+        services.AddSingleton(TimeProvider.System);
         services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(databaseName));
         services.AddIdentity<ApplicationUser, IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -375,17 +374,9 @@ public sealed class AuthenticationServiceTests : IDisposable
         Assert.Equal("Invalid password reset request.", ex.Message);
     }
 
-    private sealed class NoUser : ILoggedInUserService
+    private sealed class NoUser : ICurrentUser
     {
         public bool IsAuthenticated => false;
         public string UserId => null;
-    }
-
-    private sealed class SystemClock : IDateTimeProvider
-    {
-        public DateTime Now => DateTime.Now;
-        public DateTime UtcNow => DateTime.UtcNow;
-        public DateTimeOffset OffsetNow => DateTimeOffset.Now;
-        public DateTimeOffset OffsetUtcNow => DateTimeOffset.UtcNow;
     }
 }

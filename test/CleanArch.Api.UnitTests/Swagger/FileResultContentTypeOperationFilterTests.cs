@@ -1,10 +1,10 @@
 using System.Reflection;
-using CleanArch.CrossCuttingConcerns.Utility;
+using CleanArch.Api.Swagger;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
-namespace CleanArch.Api.UnitTests.Utility;
+namespace CleanArch.Api.UnitTests.Swagger;
 
 public class FileResultContentTypeOperationFilterTests
 {

@@ -1,5 +1,4 @@
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,17 +32,14 @@ public abstract class RepositoryTestBase : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private sealed class FakeLoggedInUser : ILoggedInUserService
+    private sealed class FakeLoggedInUser : ICurrentUser
     {
         public bool IsAuthenticated => true;
         public string UserId => "unit-test-user";
     }
 
-    private sealed class FakeClock : IDateTimeProvider
+    private sealed class FakeClock : TimeProvider
     {
-        public DateTime Now => FixedUtcNow;
-        public DateTime UtcNow => FixedUtcNow;
-        public DateTimeOffset OffsetNow => FixedUtcNow;
-        public DateTimeOffset OffsetUtcNow => FixedUtcNow;
+        public override DateTimeOffset GetUtcNow() => FixedUtcNow;
     }
 }

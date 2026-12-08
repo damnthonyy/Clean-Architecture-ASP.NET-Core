@@ -1,5 +1,4 @@
-using CleanArch.CrossCuttingConcerns.Identity;
-using CleanArch.CrossCuttingConcerns.OS;
+using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Entities;
 using CleanArch.Persistence.Context.Seeds.Application;
@@ -9,17 +8,17 @@ namespace CleanArch.Persistence.Context;
 
 public sealed class ApplicationDbContext : AuditableContext
 {
-    private readonly ILoggedInUserService _loggedInUserService;
-    private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly ICurrentUser _currentUser;
+    private readonly TimeProvider _timeProvider;
 
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options,
-        ILoggedInUserService loggedInUserService,
-        IDateTimeProvider dateTimeProvider)
+        ICurrentUser currentUser,
+        TimeProvider timeProvider)
        : base(options)
     {
         ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-        _loggedInUserService = loggedInUserService;
-        _dateTimeProvider = dateTimeProvider;
+        _currentUser = currentUser;
+        _timeProvider = timeProvider;
     }
 
     public DbSet<Event> Events { get; set; }
@@ -43,27 +42,28 @@ public sealed class ApplicationDbContext : AuditableContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())
     {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
         {
             switch (entry.State)
             {
                 case EntityState.Added:
-                    entry.Entity.CreatedBy = _loggedInUserService.UserId;
-                    entry.Entity.CreatedDate = _dateTimeProvider.UtcNow;
+                    entry.Entity.CreatedBy = _currentUser.UserId;
+                    entry.Entity.CreatedDate = now;
                     break;
                 case EntityState.Modified:
-                    entry.Entity.LastModifiedBy = _loggedInUserService.UserId;
-                    entry.Entity.LastModifiedDate = _dateTimeProvider.UtcNow;
+                    entry.Entity.LastModifiedBy = _currentUser.UserId;
+                    entry.Entity.LastModifiedDate = now;
                     break;
             }
         }
-        if (_loggedInUserService.UserId == null)
+        if (_currentUser.UserId == null)
         {
             return await base.SaveChangesAsync(cancellationToken);
         }
         else
         {
-            return await SaveChangesWithAuditAsync(_loggedInUserService.UserId, cancellationToken);
+            return await SaveChangesWithAuditAsync(_currentUser.UserId, cancellationToken);
         }
     }
 }

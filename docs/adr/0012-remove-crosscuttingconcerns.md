@@ -31,4 +31,4 @@ Delete the project and move each element where it belongs:
 ## Consequences
 
 - Application can use the current time and the current user, and its rules become testable at a fixed date.
-- One project less; `CleanArch.Common.UnitTests` is merged into the tests of the projects that now own the code.
+- One project less. The tests of the moved classes follow them (`CurrentUser` and the Swagger filter are tested in `CleanArch.Api.UnitTests`); `DateTimeProvider` and its tests are deleted.

@@ -5,7 +5,7 @@ using CleanArch.Application.Features.Events.Commands.UpdateEvent;
 using CleanArch.Application.Features.Events.Queries.GetEventDetail;
 using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CleanArch.Application.Features.Events.Queries.GetEventsList;
-using CleanArch.CrossCuttingConcerns.Utility;
+using CleanArch.Api.Swagger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

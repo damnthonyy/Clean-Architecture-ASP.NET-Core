@@ -1,7 +1,7 @@
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
-namespace CleanArch.CrossCuttingConcerns.Utility;
+namespace CleanArch.Api.Swagger;
 
 /// <summary>Documents actions marked with <see cref="FileResultContentTypeAttribute"/> as returning a binary file.</summary>
 public class FileResultContentTypeOperationFilter : IOperationFilter
