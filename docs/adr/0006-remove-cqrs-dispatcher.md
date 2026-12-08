@@ -38,3 +38,9 @@ Only the third one is complexity.
 
 - **Keep the dispatcher and implement a `ValidationBehavior`.** Rejected: it would justify the pipeline for a single behaviour that a handler can do in one line.
 - **Back to MediatR.** Rejected: same indirection, plus a commercial licence.
+
+## Implementation notes
+
+- Controllers take their handler as an action parameter with `[FromServices]`, so each action only builds the handler it calls. `BaseController` keeps only the shared attributes (`[ApiController]`, `[Authorize]`, route, version).
+- Handlers that check their input receive an `IValidator<T>` and call it first; validators are registered by assembly scan, handlers one by one in `ApplicationServiceRegistration`.
+- A test resolves every handler from the container with `ValidateOnBuild`, so a missing registration or dependency fails the build of the test suite rather than a request.

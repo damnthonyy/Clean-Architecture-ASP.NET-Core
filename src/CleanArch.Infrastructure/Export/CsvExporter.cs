@@ -1,6 +1,5 @@
 using System.Globalization;
 using CleanArch.Application.Contracts.Export;
-using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CsvHelper;
 
 namespace CleanArch.Infrastructure.Export;
@@ -12,18 +11,18 @@ public class CsvExporter : ICsvExporter
     static CsvExporter()
     {
         // CsvHelper 34+ writes records through a CsvRecordWriter instead of reflection. Registering
-        // a hand-written one here keeps CSV concerns in Infrastructure (no [CsvRecord] on the Application DTO).
+        // a hand-written one here keeps CSV concerns in Infrastructure (no [CsvRecord] on the Application type).
         CsvRecordWriter.Register(columnPrefix => new EventExportRecordWriter(columnPrefix));
     }
 
-    public byte[] ExportEventsToCsv(List<EventExportRow> eventExportDtos)
+    public byte[] ExportEventsToCsv(IReadOnlyList<EventExportRow> rows)
     {
         using var memoryStream = new MemoryStream();
 
         // Dispose the writer (flushing it) before reading the buffer; keep the stream open for ToArray.
         using (var csvWriter = CsvWriter.Create(memoryStream, Options, leaveOpen: true))
         {
-            csvWriter.WriteRecords(eventExportDtos);
+            csvWriter.WriteRecords(rows);
         }
 
         return memoryStream.ToArray();

@@ -2,7 +2,6 @@ using System.Text;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.Contracts.Export;
-using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CleanArch.Domain.Services.Mail;
 using CleanArch.Infrastructure.Export;
 using CleanArch.Infrastructure.Identity;
@@ -16,8 +15,8 @@ namespace CleanArch.Infrastructure.UnitTests;
 
 public class CsvExporterTests
 {
-    private static string[] ExportLines(List<EventExportRow> dtos) =>
-        Encoding.UTF8.GetString(new CsvExporter().ExportEventsToCsv(dtos))
+    private static string[] ExportLines(List<EventExportRow> rows) =>
+        Encoding.UTF8.GetString(new CsvExporter().ExportEventsToCsv(rows))
             .TrimStart('﻿')
             .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
 
@@ -26,7 +25,7 @@ public class CsvExporterTests
     {
         var id = Guid.NewGuid();
 
-        var lines = ExportLines([new() { EventId = id, Name = "Rock night", Date = new DateTime(2027, 6, 1, 18, 30, 0) }]);
+        var lines = ExportLines([new(id, "Rock night", new DateTime(2027, 6, 1, 18, 30, 0))]);
 
         Assert.Equal(2, lines.Length);
         Assert.Equal("EventId,Name,Date", lines[0]);
@@ -37,7 +36,7 @@ public class CsvExporterTests
     [Fact]
     public void ExportEventsToCsv_QuotesFieldsContainingSeparators()
     {
-        var lines = ExportLines([new() { EventId = Guid.NewGuid(), Name = "Rock, Pop", Date = DateTime.Today }]);
+        var lines = ExportLines([new(Guid.NewGuid(), "Rock, Pop", DateTime.Today)]);
 
         Assert.Contains("\"Rock, Pop\"", lines[1]);
     }

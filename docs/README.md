@@ -61,10 +61,9 @@ Architecture Pattern
     - [x] Onion architecture
 
 Design Pattern
-- [x] CQRS design pattern
+- [x] Use cases as vertical slices (`UseCases/{Area}/{UseCase}`: command or query, handler, validator, response), handlers injected directly into controllers
+- [x] Result pattern (`Result` / `Error`): expected failures are return values, mapped to HTTP status codes in one place
 - [ ] Decorator design pattern
-- [x] Mediator design pattern (lightweight custom CQRS dispatcher - no MediatR dependency)
-    - [x] Dispatcher pipeline support (`IPipelineBehavior`) for cross-cutting steps around commands and queries
 - [x] Repository design pattern
 - [x] Value Object pattern
 - [x] Options pattern (`IOptions<JwtSettings>`, `IOptions<MailSettings>`)
@@ -95,7 +94,6 @@ Service
 Feature
 - [x] Dataseeding
 - [x] Global exception handler (`IExceptionHandler` + RFC 9457 `ProblemDetails`)
-- [x] Mapster (object mapping)
 - [x] Fluent validation
 - [x] Serilog (console + rolling file)
 - [x] Swagger UI (Swashbuckle, OpenAPI 3)
@@ -193,13 +191,13 @@ The JWT key that used to be committed in `appsettings.json` is public: never use
 
 | Project | Framework | Covers |
 | --- | --- | --- |
-| `CleanArch.Domain.UnitTests` | xUnit v3 | `BaseResponse`, `ValueObject`, entities, request validation attributes |
-| `CleanArch.Application.UnitTests` | xUnit v3 | Every command/query handler and validator (account use cases included), CQRS dispatcher, mappings, exceptions |
+| `CleanArch.Domain.UnitTests` | xUnit v3 | `ValueObject`, entities |
+| `CleanArch.Application.UnitTests` | xUnit v3 | Every use case handler and validator (account use cases included), `Result`, service registration |
 | `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, JWT issuing, service registration |
 | `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data, `AccountStore` (real Identity over EF InMemory) |
-| `CleanArch.Api.UnitTests` | xUnit v3 | Controllers (mocked dispatcher), current user, JWT signing key, global exception handler, Swagger file-result filter |
+| `CleanArch.Api.UnitTests` | xUnit v3 | `Result` to HTTP mapping, global exception handler, current user, account links, JWT signing key, Swagger schema ids and file-result filter |
 | `CleanArch.Persistence.IntegrationTests` | xUnit v3 | Migrations and repositories against real SQL Server |
-| `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints and JWT auth against real SQL Server |
+| `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints, status codes and JWT auth against real SQL Server (emails captured in memory) |
 
 The integration tests use [Testcontainers](https://dotnet.testcontainers.org/) to start a throwaway SQL Server
 container per test assembly, so Docker must be running. To run only the unit tests:

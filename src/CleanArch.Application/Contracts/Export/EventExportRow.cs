@@ -1,8 +1,4 @@
 namespace CleanArch.Application.Contracts.Export;
 
-public class EventExportRow
-{
-    public Guid EventId { get; set; }
-    public string Name { get; set; }
-    public DateTime Date { get; set; }
-}
+/// <summary>One line of the events CSV export.</summary>
+public sealed record EventExportRow(Guid EventId, string Name, DateTime Date);

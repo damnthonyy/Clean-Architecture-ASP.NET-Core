@@ -105,6 +105,8 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Version = "v1", Title = "CleanArch.Api v1" });
 
+    options.CustomSchemaIds(SchemaIds.For);
+
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Paste the token only (no 'Bearer ' prefix).",

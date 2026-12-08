@@ -1,17 +1,12 @@
 using Asp.Versioning;
-using CleanArch.Application.CQRS;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.Controllers;
 
+/// <summary>Versioned API controller. Actions receive the use case handler they call with [FromServices].</summary>
 [Authorize]
 [ApiController]
 [Route("api/v{version:apiVersion}/[controller]")]
 [ApiVersion("1.0")]
-public class BaseController : ControllerBase
-{
-    private IDispatcher _dispatcher;
-
-    protected IDispatcher Dispatcher => _dispatcher ??= HttpContext.RequestServices.GetRequiredService<IDispatcher>();
-}
+public abstract class BaseController : ControllerBase;

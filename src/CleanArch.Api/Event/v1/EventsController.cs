@@ -1,12 +1,12 @@
 using CleanArch.Api.Controllers;
-using CleanArch.Application.Features.Events.Commands.CreateEvent;
-using CleanArch.Application.Features.Events.Commands.DeleteEvent;
-using CleanArch.Application.Features.Events.Commands.UpdateEvent;
-using CleanArch.Application.Features.Events.Queries.GetEventDetail;
-using CleanArch.Application.Features.Events.Queries.GetEventsExport;
-using CleanArch.Application.Features.Events.Queries.GetEventsList;
+using CleanArch.Api.ExceptionHandling;
 using CleanArch.Api.Swagger;
-using Microsoft.AspNetCore.Authorization;
+using CleanArch.Application.UseCases.Events.CreateEvent;
+using CleanArch.Application.UseCases.Events.DeleteEvent;
+using CleanArch.Application.UseCases.Events.GetEventDetail;
+using CleanArch.Application.UseCases.Events.GetEventsExport;
+using CleanArch.Application.UseCases.Events.GetEventsList;
+using CleanArch.Application.UseCases.Events.UpdateEvent;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.Event.v1;
@@ -14,61 +14,44 @@ namespace CleanArch.Api.Event.v1;
 public class EventsController : BaseController
 {
     [HttpGet(Name = "GetAllEvents")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesDefaultResponseType]
-    public async Task<IActionResult> GetAll()
-    {
-        var vm = await Dispatcher.Query(new GetEventsListQuery());
-        return Ok(vm);
-    }
+    [ProducesResponseType<GetEventsListResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll([FromServices] GetEventsListHandler handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(cancellationToken));
 
-    [Authorize]
-    [HttpGet("{id}", Name = "GetEventById")]
-    public async Task<IActionResult> GetEventById(Guid id)
-    {
-        var getEventDetailQuery = new GetEventDetailQuery() { Id = id };
-        return Ok(await Dispatcher.Query(getEventDetailQuery));
-    }
+    [HttpGet("{id:guid}", Name = "GetEventById")]
+    [ProducesResponseType<GetEventDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetEventById(Guid id, [FromServices] GetEventDetailHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult();
 
-    [Authorize]
+    /// <summary>Returns the new event's id.</summary>
     [HttpPost(Name = "AddEvent")]
-    public async Task<ActionResult<Guid>> Create([FromBody] CreateEventCommand createEventCommand)
-    {
-        var id = await Dispatcher.Send(createEventCommand);
-        return Ok(id);
-    }
+    [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateEventCommand command, [FromServices] CreateEventHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 
-    [Authorize]
     [HttpPut(Name = "UpdateEvent")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesDefaultResponseType]
-    public async Task<ActionResult> Update([FromBody] UpdateEventCommand updateEventCommand)
-    {
-        await Dispatcher.Send(updateEventCommand);
-        return NoContent();
-    }
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(
+        [FromBody] UpdateEventCommand command, [FromServices] UpdateEventHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 
-    [Authorize]
-    [HttpDelete("{id}", Name = "DeleteEvent")]
+    [HttpDelete("{id:guid}", Name = "DeleteEvent")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesDefaultResponseType]
-    public async Task<ActionResult> Delete(Guid id)
-    {
-        var deleteEventCommand = new DeleteEventCommand() { EventId = id };
-        await Dispatcher.Send(deleteEventCommand);
-        return NoContent();
-    }
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid id, [FromServices] DeleteEventHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult();
 
-    [Authorize]
     [HttpGet("export", Name = "ExportEvents")]
     [FileResultContentType("text/csv")]
-    public async Task<FileResult> ExportEvents()
+    public async Task<FileResult> ExportEvents([FromServices] GetEventsExportHandler handler, CancellationToken cancellationToken)
     {
-        var fileDto = await Dispatcher.Query(new GetEventsExportQuery());
-
-        return File(fileDto.Data, fileDto.ContentType, fileDto.EventExportFileName);
+        var export = await handler.HandleAsync(cancellationToken);
+        return File(export.Data, export.ContentType, export.FileName);
     }
-
 }

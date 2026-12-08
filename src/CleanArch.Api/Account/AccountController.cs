@@ -1,45 +1,52 @@
-using CleanArch.Application.CQRS;
-using CleanArch.Application.Features.Account.Commands.Authenticate;
-using CleanArch.Application.Features.Account.Commands.ConfirmEmail;
-using CleanArch.Application.Features.Account.Commands.ForgotPassword;
-using CleanArch.Application.Features.Account.Commands.Register;
-using CleanArch.Application.Features.Account.Commands.ResetPassword;
+using CleanArch.Api.ExceptionHandling;
+using CleanArch.Application.UseCases.Account.Authenticate;
+using CleanArch.Application.UseCases.Account.ConfirmEmail;
+using CleanArch.Application.UseCases.Account.ForgotPassword;
+using CleanArch.Application.UseCases.Account.Register;
+using CleanArch.Application.UseCases.Account.ResetPassword;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.Account;
 
 [Route("api/[controller]")]
 [ApiController]
-public class AccountController(IDispatcher dispatcher) : ControllerBase
+public class AccountController : ControllerBase
 {
     [HttpPost("authenticate")]
-    public async Task<IActionResult> AuthenticateAsync(AuthenticateCommand command)
-    {
-        return Ok(await dispatcher.Send(command));
-    }
+    [ProducesResponseType<AuthenticateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Authenticate(
+        AuthenticateCommand command, [FromServices] AuthenticateHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 
+    /// <summary>Returns the new user's id. The confirmation link is sent by email.</summary>
     [HttpPost("register")]
-    public async Task<IActionResult> RegisterAsync(RegisterCommand command)
-    {
-        return Ok(await dispatcher.Send(command));
-    }
+    [ProducesResponseType<string>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Register(
+        RegisterCommand command, [FromServices] RegisterHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 
     [HttpGet("confirm-email")]
-    public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string code)
-    {
-        return Ok(await dispatcher.Send(new ConfirmEmailCommand { UserId = userId, Code = code }));
-    }
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromQuery] string userId, [FromQuery] string code, [FromServices] ConfirmEmailHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new ConfirmEmailCommand { UserId = userId, Code = code }, cancellationToken)).ToActionResult();
 
+    /// <summary>Always succeeds for a well-formed email, whether an account exists or not.</summary>
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordCommand command)
-    {
-        await dispatcher.Send(command);
-        return Ok();
-    }
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordCommand command, [FromServices] ForgotPasswordHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword(ResetPasswordCommand command)
-    {
-        return Ok(await dispatcher.Send(command));
-    }
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordCommand command, [FromServices] ResetPasswordHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(command, cancellationToken)).ToActionResult();
 }

@@ -37,3 +37,11 @@ In Api, a single `ToActionResult()` extension translates a `Result` into an HTTP
 
 - **Exceptions everywhere**, mapped by `GlobalExceptionHandler`. Rejected: failures are invisible in signatures, and expected cases pay the cost of exceptions.
 - **A third-party Result library.** Not needed: the type is a few dozen lines.
+
+## Implementation notes
+
+- `Error` has a type (`Validation`, `Unauthorized`, `NotFound`, `Conflict`), a message and, for validation, the messages of each field. `Api/ExceptionHandling/ResultExtensions` maps the type to 400, 401, 404 or 409; validation errors become `ValidationProblemDetails` with an `errors` entry per field.
+- Uniqueness checks moved from the validators to the handlers and return `Conflict` (409) instead of a 400: validators check the shape of the input, handlers check it against the stored data.
+- The `BaseResponse<T>` envelope is gone: a success returns the value itself (200) or nothing (204 for update, delete, confirm email, forgot and reset password). This is a breaking change for API clients.
+- `Register` no longer returns the email confirmation link: anyone could have confirmed someone else's address. The link is emailed; when email is disabled (local development) it is written to the log.
+- Registration answers with one conflict message whether the user name or the email is taken.
