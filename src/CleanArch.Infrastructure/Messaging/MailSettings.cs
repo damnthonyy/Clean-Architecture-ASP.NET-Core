@@ -1,4 +1,4 @@
-namespace CleanArch.Domain.Services.Mail;
+namespace CleanArch.Infrastructure.Messaging;
 
 public class MailSettings
 {

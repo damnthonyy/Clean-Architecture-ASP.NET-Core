@@ -1,6 +1,6 @@
-namespace CleanArch.Domain.Services.Configuration;
+namespace CleanArch.Api.Configuration;
 
-public class CORS
+public class CorsSettings
 {
     public bool AllowAnyOrigin { get; set; }
     public string[] AllowedOrigins { get; set; }

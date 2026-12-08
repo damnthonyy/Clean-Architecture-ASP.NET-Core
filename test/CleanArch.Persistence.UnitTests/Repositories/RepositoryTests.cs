@@ -1,5 +1,7 @@
+using CleanArch.Domain.Enums;
+using CleanArch.Persistence.Context.Seeds.Identity;
+using CleanArch.Persistence.Auditing;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,16 @@ namespace CleanArch.Persistence.UnitTests.Repositories;
 
 public class SeedDataTests : RepositoryTestBase
 {
+    [Fact]
+    public void SeedIds_AreDistinct_AndCoverEveryRole()
+    {
+        string[] roleIds = [SeedIds.SuperAdminRole, SeedIds.AdminRole, SeedIds.ModeratorRole, SeedIds.BasicRole];
+
+        Assert.Equal(roleIds.Length, roleIds.Distinct().Count());
+        Assert.Equal(roleIds.Length, System.Enum.GetNames<Roles>().Length);
+        Assert.NotEqual(SeedIds.SuperAdminUser, SeedIds.BasicUser);
+    }
+
     [Fact]
     public async Task Model_SeedsApplicationAndIdentityData()
     {
@@ -20,7 +32,7 @@ public class SeedDataTests : RepositoryTestBase
     [Fact]
     public async Task SeededRoles_UseUpperCaseNormalizedNames_SoRoleManagerCanFindThem()
     {
-        var basic = await DbContext.Set<IdentityRole>().SingleAsync(r => r.Id == Constants.Basic, Ct);
+        var basic = await DbContext.Set<IdentityRole>().SingleAsync(r => r.Id == SeedIds.BasicRole, Ct);
 
         Assert.Equal("BASIC", basic.NormalizedName);
     }

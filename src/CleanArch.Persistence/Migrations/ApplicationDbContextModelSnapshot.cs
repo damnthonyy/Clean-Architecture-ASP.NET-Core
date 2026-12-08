@@ -22,7 +22,7 @@ namespace CleanArch.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("CleanArch.Domain.Entities.AuditTrail", b =>
+            modelBuilder.Entity("CleanArch.Persistence.Auditing.AuditTrail", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

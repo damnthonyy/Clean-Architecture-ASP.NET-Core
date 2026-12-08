@@ -1,6 +1,7 @@
+using CleanArch.Persistence.Context.Seeds.Identity;
+using CleanArch.Domain.Enums;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Context;
 using CleanArch.Persistence.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -86,7 +87,7 @@ public sealed class AccountStoreTests : IDisposable
         var account = await InScope(s => s.CheckPasswordAsync(SeededEmail, SeededPassword));
 
         Assert.NotNull(account);
-        Assert.Equal(Constants.SuperAdminUser, account.Id);
+        Assert.Equal(SeedIds.SuperAdminUser, account.Id);
         Assert.Equal("superadmin", account.UserName);
         Assert.Equal(SeededEmail, account.Email);
         Assert.True(account.EmailConfirmed);

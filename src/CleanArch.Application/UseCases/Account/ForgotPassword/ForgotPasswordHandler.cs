@@ -1,7 +1,6 @@
 using CleanArch.Application.Common;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
-using CleanArch.Domain.Services.Mail;
 using FluentValidation;
 
 namespace CleanArch.Application.UseCases.Account.ForgotPassword;

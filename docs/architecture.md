@@ -164,13 +164,14 @@ src/
 │   ├── UseCases/        Account/, Categories/, Events/
 │   ├── Contracts/       Data/, Identity/, Messaging/, Export/
 │   ├── Common/          Result, Error
+│   ├── Settings/        NotificationSettings, FeatureFlags
 │   └── ApplicationServiceRegistration.cs
 ├── CleanArch.Persistence/
-│   ├── Context/         ApplicationDbContext, audit trail
+│   ├── Context/         ApplicationDbContext, seeds
+│   ├── Auditing/        AuditTrail, AuditEntry, AuditType
 │   ├── Configurations/  one EF Core configuration per entity
 │   ├── Repositories/    EventRepository, CategoryRepository, UnitOfWork
 │   ├── Identity/        ApplicationUser, AccountStore
-│   ├── Seeds/
 │   ├── Migrations/
 │   └── PersistenceServiceRegistration.cs
 ├── CleanArch.Infrastructure/
@@ -184,7 +185,10 @@ src/
     ├── Services/        CurrentUser, AccountLinks
     ├── Swagger/
     ├── Extensions/
+    ├── Configuration/   AppSettings, CorsSettings, PublicUrlSettings, JwtSigningKey
     └── Program.cs
+test/
+└── CleanArch.ArchitectureTests/   the dependency rules above, checked on the compiled code
 ```
 
 Each project declares the packages its own code uses and registers its own services through one `Add...Services`

@@ -191,13 +191,14 @@ The JWT key that used to be committed in `appsettings.json` is public: never use
 
 | Project | Framework | Covers |
 | --- | --- | --- |
-| `CleanArch.Domain.UnitTests` | xUnit v3 | `ValueObject`, entities |
+| `CleanArch.Domain.UnitTests` | xUnit v3 | `ValueObject`, entities, `Event` invariants |
 | `CleanArch.Application.UnitTests` | xUnit v3 | Every use case handler and validator (account use cases included), `Result`, service registration |
 | `CleanArch.Infrastructure.UnitTests` | xUnit v3 | CSV export, JWT issuing, service registration |
-| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data, `AccountStore` (real Identity over EF InMemory) |
+| `CleanArch.Persistence.UnitTests` | xUnit v3 | Repositories, audit trail, seed data and seed ids, `AccountStore` (real Identity over EF InMemory) |
 | `CleanArch.Api.UnitTests` | xUnit v3 | `Result` to HTTP mapping, global exception handler, current user, account links, JWT signing key, Swagger schema ids and file-result filter |
 | `CleanArch.Persistence.IntegrationTests` | xUnit v3 | Migrations and repositories against real SQL Server |
 | `CleanArch.Api.IntegrationTests` | xUnit v3 | HTTP endpoints, status codes and JWT auth against real SQL Server (emails captured in memory) |
+| `CleanArch.ArchitectureTests` | xUnit v3 + ArchUnitNET | Dependency rules between layers: Domain has no dependency, Application knows neither HTTP nor EF Core, controllers only call use cases |
 
 The integration tests use [Testcontainers](https://dotnet.testcontainers.org/) to start a throwaway SQL Server
 container per test assembly, so Docker must be running. To run only the unit tests:

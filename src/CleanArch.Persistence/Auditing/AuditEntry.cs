@@ -1,9 +1,8 @@
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Newtonsoft.Json;
 
-namespace CleanArch.Persistence;
+namespace CleanArch.Persistence.Auditing;
 
 public class AuditEntry(EntityEntry entry)
 {

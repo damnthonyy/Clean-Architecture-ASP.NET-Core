@@ -4,7 +4,6 @@ using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.Settings;
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Services.Mail;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

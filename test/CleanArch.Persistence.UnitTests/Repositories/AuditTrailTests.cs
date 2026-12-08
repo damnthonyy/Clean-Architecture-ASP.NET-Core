@@ -1,7 +1,7 @@
+using CleanArch.Persistence.Auditing;
 using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Context;
 using CleanArch.Persistence.Identity;
 using CleanArch.Persistence.Repositories;

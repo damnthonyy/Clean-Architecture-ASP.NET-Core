@@ -11,7 +11,6 @@ using CleanArch.Application.UseCases.Events.GetEventsExport;
 using CleanArch.Application.UseCases.Events.GetEventsList;
 using CleanArch.Application.UseCases.Events.UpdateEvent;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Services.Mail;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;

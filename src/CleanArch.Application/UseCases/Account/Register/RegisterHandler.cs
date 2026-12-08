@@ -1,8 +1,8 @@
+using CleanArch.Application.Settings;
+using CleanArch.Domain.Enums;
 using CleanArch.Application.Common;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
-using CleanArch.Domain.Enum;
-using CleanArch.Domain.Services.Mail;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Microsoft.FeatureManagement;
@@ -47,7 +47,7 @@ public class RegisterHandler(
         var code = await accounts.GenerateEmailConfirmationCodeAsync(creation.UserId);
         var confirmationLink = links.EmailConfirmation(creation.UserId, code);
 
-        if (await featureManager.IsEnabledAsync(nameof(FeatureManagement.EnableEmailService)))
+        if (await featureManager.IsEnabledAsync(FeatureFlags.EnableEmailService))
         {
             await emailService.SendEmailAsync(new MailRequest
             {

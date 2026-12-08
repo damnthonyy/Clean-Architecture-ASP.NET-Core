@@ -1,5 +1,5 @@
+using CleanArch.Persistence.Auditing;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 
 namespace CleanArch.Persistence.Context;

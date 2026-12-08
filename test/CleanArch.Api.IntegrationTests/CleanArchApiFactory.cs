@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using CleanArch.Api.IntegrationTests;
 using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.UseCases.Account.Authenticate;
-using CleanArch.Domain.Services.Mail;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

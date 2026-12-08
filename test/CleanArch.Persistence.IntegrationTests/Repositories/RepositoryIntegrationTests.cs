@@ -1,5 +1,5 @@
+using CleanArch.Persistence.Auditing;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 using CleanArch.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

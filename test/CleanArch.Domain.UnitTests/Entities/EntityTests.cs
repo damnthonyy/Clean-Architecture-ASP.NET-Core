@@ -1,6 +1,5 @@
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
 
 namespace CleanArch.Domain.UnitTests.Entities;
 
@@ -20,15 +19,5 @@ public class EntityTests
         var idProperty = typeof(BaseEntity<Guid>).GetProperty(nameof(BaseEntity<Guid>.Id))!;
 
         Assert.Empty(idProperty.GetCustomAttributes(inherit: true));
-    }
-
-    [Fact]
-    public void RoleConstants_AreDistinct_AndCoverEveryRole()
-    {
-        string[] roleIds = [Constants.SuperAdmin, Constants.Admin, Constants.Moderator, Constants.Basic];
-
-        Assert.Equal(roleIds.Length, roleIds.Distinct().Count());
-        Assert.Equal(roleIds.Length, System.Enum.GetNames<Roles>().Length);
-        Assert.NotEqual(Constants.SuperAdminUser, Constants.BasicUser);
     }
 }

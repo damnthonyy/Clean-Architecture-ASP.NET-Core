@@ -1,4 +1,4 @@
-namespace CleanArch.Domain.Enum;
+namespace CleanArch.Persistence.Auditing;
 
 public enum AuditType
 {

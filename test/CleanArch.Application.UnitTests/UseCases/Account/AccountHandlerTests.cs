@@ -6,7 +6,6 @@ using CleanArch.Application.UseCases.Account.ConfirmEmail;
 using CleanArch.Application.UseCases.Account.ForgotPassword;
 using CleanArch.Application.UseCases.Account.Register;
 using CleanArch.Application.UseCases.Account.ResetPassword;
-using CleanArch.Domain.Services.Mail;
 using Microsoft.Extensions.Logging;
 using Microsoft.FeatureManagement;
 using Moq;

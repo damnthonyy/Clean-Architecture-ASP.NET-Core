@@ -1,4 +1,4 @@
-namespace CleanArch.Domain.Entities;
+namespace CleanArch.Persistence.Auditing;
 
 public class AuditTrail
 {

@@ -32,3 +32,14 @@ The rule is enforced automatically by architecture tests (NetArchTest or ArchUni
 ## Alternatives considered
 
 - **Keep the reference and rely on review.** Rejected: the current state shows that review alone did not prevent the drift.
+
+## Implementation notes
+
+- `CleanArch.Domain.csproj` has no reference at all. Infrastructure's `FrameworkReference` to ASP.NET Core, also kept for `IFormFile`, is removed too.
+- The rules run in `test/CleanArch.ArchitectureTests` with [ArchUnitNET](https://github.com/TNG/ArchUnitNET), which reads the compiled code:
+  - Domain references the base class library only, and no other layer;
+  - Application depends on no outer layer, and references neither ASP.NET Core nor EF Core;
+  - Persistence and Infrastructure do not depend on each other, nor on Api;
+  - controllers do not depend on Persistence or Infrastructure.
+- ArchUnitNET does not analyse top-level statements (`Program.cs` compiles into a generated method). That suits the rules, since `Program.cs` is the one place allowed to see every layer; a test checks that the rules do see real dependencies, so they cannot pass by seeing nothing.
+- The CI already runs `dotnet test CleanArch.sln`, so a layer violation fails the pipeline.

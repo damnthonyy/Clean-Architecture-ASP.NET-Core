@@ -1,4 +1,4 @@
-using CleanArch.Domain.Services.Mail;
+using CleanArch.Application.Contracts.Messaging;
 
 namespace CleanArch.Application.Contracts.Messaging;
 

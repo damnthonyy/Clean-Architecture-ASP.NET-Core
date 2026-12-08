@@ -1,7 +1,7 @@
-namespace CleanArch.Domain.Services.Configuration;
+namespace CleanArch.Api.Configuration;
 
 public class AppSettings
 {
     public ApplicationDetail ApplicationDetail { get; set; }
-    public CORS CORS { get; set; }
+    public CorsSettings CORS { get; set; }
 }

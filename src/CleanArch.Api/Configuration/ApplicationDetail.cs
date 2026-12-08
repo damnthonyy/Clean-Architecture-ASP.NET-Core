@@ -1,4 +1,4 @@
-namespace CleanArch.Domain.Services.Configuration;
+namespace CleanArch.Api.Configuration;
 
 public class ApplicationDetail
 {

@@ -1,7 +1,6 @@
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.Contracts.Export;
-using CleanArch.Domain.Services.Mail;
 using CleanArch.Infrastructure.Export;
 using CleanArch.Infrastructure.Identity;
 using CleanArch.Infrastructure.Messaging;

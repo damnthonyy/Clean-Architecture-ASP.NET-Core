@@ -56,3 +56,18 @@ The folder `Enum` is renamed `Enums`: the namespace `CleanArch.Domain.Enum` hide
 - Domain only changes for business reasons.
 - Rule 1 is a judgement call; when in doubt, the type stays out of Domain.
 - `IpHelper` was also wrong: it returned the server's address, not the client's, so `CreatedByIp` and the `ip` claim always held the same value. Removing it fixes that.
+
+## Implementation notes
+
+Where each type went:
+
+| Type | Now |
+|---|---|
+| `MailRequest` | `Application/Contracts/Messaging`; attachments are `MailAttachment(FileName, ContentType, Content)` records |
+| `MailSettings` | `Infrastructure/Messaging` |
+| `AppSettings`, `ApplicationDetail`, `CORS` | `Api/Configuration`; `CORS` is renamed `CorsSettings` (the configuration section keeps its name) |
+| `AuditTrail`, `AuditType` | `Persistence/Auditing`, with `AuditEntry`; the migration snapshots name the new CLR type, the table is unchanged |
+| `Constants` | `Persistence/Context/Seeds/Identity/SeedIds`, with explicit names (`BasicRole`, `BasicUser`) |
+| `FeatureManagement` enum | Not in the table above: a feature flag is not business vocabulary. Replaced by `Application/Settings/FeatureFlags` constants |
+
+Domain now holds `Common/` (`BaseEntity`, `AuditableEntity`, `ValueObject`, `DomainException`), `Entities/` (`Event`, `Category`) and `Enums/` (`Roles`). `Roles` stays: role names are part of the business vocabulary ("an admin can...").

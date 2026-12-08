@@ -6,7 +6,6 @@ using CleanArch.Api.Services;
 using CleanArch.Api.Swagger;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application;
-using CleanArch.Domain.Services.Configuration;
 using CleanArch.Infrastructure;
 using CleanArch.Persistence;
 using CleanArch.Persistence.Context;
