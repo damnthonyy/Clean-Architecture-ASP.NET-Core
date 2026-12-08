@@ -10,7 +10,7 @@ public class EntityTests
     public void Entities_AreAuditable()
     {
         Assert.IsAssignableFrom<AuditableEntity>(new Category());
-        Assert.IsAssignableFrom<AuditableEntity>(new Event());
+        Assert.True(typeof(AuditableEntity).IsAssignableFrom(typeof(Event)));
     }
 
     [Fact]

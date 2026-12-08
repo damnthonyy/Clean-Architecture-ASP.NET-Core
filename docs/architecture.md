@@ -32,7 +32,7 @@ Application. Api knows everyone, because it assembles the application at startup
 
 | Layer | In a restaurant | In this code | It never... |
 |---|---|---|---|
-| **Domain** | The house rules: what a dish is, what makes it valid | `Event`, `Category`, their rules (an event cannot be in the past) | ...knows about databases, HTTP or any package |
+| **Domain** | The house rules: what a dish is, what makes it valid | `Event`, `Category`, their rules (an event cannot be scheduled in the past) | ...knows about databases, HTTP or any package |
 | **Application** | The kitchen: one written procedure per order type | One folder per use case: `CreateEvent`, `GetEventsList`... | ...knows *who* stores data or sends emails |
 | **Persistence** | The pantry | EF Core `DbContext`, repositories, migrations, seeds | ...decides a business rule |
 | **Infrastructure** | The suppliers and the delivery service | Email (MailKit), CSV export, JWT issuing | ...decides a business rule |
@@ -121,7 +121,7 @@ the other one changes by accident. Details and the list of renames: [ADR 0007](a
 
 | I want to... | Add it in |
 |---|---|
-| a business rule ("an event's date is in the future") | Domain, on the entity |
+| a business rule ("an event is scheduled in the future") | Domain, on the entity |
 | a new thing the user can do | Application, a new folder in `UseCases/<Area>/` |
 | an input check (required field, max length) | Application, the use case's validator |
 | a database query | Persistence, the repository, behind a method in `Contracts/Data/` |

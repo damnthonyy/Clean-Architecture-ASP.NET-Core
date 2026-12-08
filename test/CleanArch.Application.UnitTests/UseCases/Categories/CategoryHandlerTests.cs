@@ -204,7 +204,7 @@ public class GetCategoriesListWithEventsHandlerTests
             {
                 Id = categoryId,
                 Name = "Concert",
-                Events = [new Event { Id = eventId, Name = "Live", Date = date, CategoryId = categoryId }]
+                Events = [new Event("Live", null, date, categoryId, now: date.AddDays(-1)) { Id = eventId }]
             }
         ]);
 

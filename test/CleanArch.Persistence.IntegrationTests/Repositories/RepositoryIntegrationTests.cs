@@ -89,7 +89,7 @@ public class UnitOfWorkIntegrationTests(SqlServerContainer sqlServer) : Database
         var category = new Category { Name = "Workshops" };
         new CategoryRepository(DbContext, Clock).Add(category);
         // Too long for the column: the whole save fails, including the valid category.
-        new EventRepository(DbContext).Add(new Event { Name = new string('x', 51), Date = FixedUtcNow, CategoryId = category.Id });
+        new EventRepository(DbContext).Add(new Event(new string('x', 51), null, FixedUtcNow, category.Id, now: FixedUtcNow.AddDays(-1)));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken));
 
@@ -136,8 +136,8 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
     public async Task GetAllWithEvents_FiltersPastEvents_InTheDatabase()
     {
         var category = await DbContext.Categories.FirstAsync(CancellationToken);
-        DbContext.Events.Add(new Event { Name = "Past", Date = FixedUtcNow.Date.AddDays(-1), CategoryId = category.Id });
-        DbContext.Events.Add(new Event { Name = "Future", Date = FixedUtcNow.Date.AddDays(1), CategoryId = category.Id });
+        DbContext.Events.Add(ScheduledEvent("Past", FixedUtcNow.Date.AddDays(-1), category.Id));
+        DbContext.Events.Add(ScheduledEvent("Future", FixedUtcNow.Date.AddDays(1), category.Id));
         await DbContext.SaveChangesAsync(CancellationToken);
         DbContext.ChangeTracker.Clear();
 

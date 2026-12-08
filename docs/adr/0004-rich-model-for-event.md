@@ -40,3 +40,15 @@ The current time is passed in (from `TimeProvider`, [ADR 0012](0012-remove-cross
 
 - **Stay anemic everywhere.** Rejected: rules already diverge between use cases.
 - **Full DDD.** Rejected: aggregates and domain events bring ceremony with no matching business complexity.
+
+## Implementation notes
+
+- The rule is "an event is never **scheduled** in the past": the constructor and `Reschedule` check it. Keeping the current date is always allowed, so an event that already took place can still be renamed. Without that exception, every past event would be frozen.
+- `Event` checks three invariants: a name, a category, a date in the future. The maximum name length stays in the validators and the database column: it is a limit of the input and of the storage, not a business rule.
+- Handlers turn a `DomainException` into a validation error (400). The message is in the problem's `detail`, not attached to a field: the entity does not know the shape of the request. Any other `DomainException` is a bug and ends as a 500.
+- The current time comes from `TimeProvider`. The seed data passes a fixed creation date, so seeding never depends on the real clock.
+- Two rules that need the database, and that had diverged the same way, move to the handlers:
+  - `UpdateEvent` now refuses a name already used on the same day, like `CreateEvent` (409). An event keeping its own name and day is not a conflict.
+  - `CreateEvent` and `UpdateEvent` refuse an unknown category with a 400 on `CategoryId`, instead of a 500 from the foreign key.
+- EF Core materialises `Event` through its private constructor and private setters; the model and the migrations are unchanged.
+- `Category` stays a simple data holder.

@@ -2,6 +2,7 @@ using CleanArch.Application.Common;
 using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.Settings;
+using CleanArch.Domain.Common;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Services.Mail;
 using FluentValidation;
@@ -13,7 +14,9 @@ namespace CleanArch.Application.UseCases.Events.CreateEvent;
 public class CreateEventHandler(
     IValidator<CreateEventCommand> validator,
     IEventRepository events,
+    ICategoryRepository categories,
     IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
     IEmailService emailService,
     IOptions<NotificationSettings> notificationSettings,
     ILogger<CreateEventHandler> logger)
@@ -28,18 +31,26 @@ public class CreateEventHandler(
             return validation.ToError();
         }
 
-        if (await events.ExistsWithNameOnDayAsync(command.Name, command.Date, cancellationToken))
+        Event @event;
+        try
         {
-            return Error.Conflict("An event with the same name already exists on that day.");
+            @event = new Event(command.Name, command.Description, command.Date, command.CategoryId, timeProvider.GetLocalNow().DateTime);
+        }
+        catch (DomainException ex)
+        {
+            return Error.Validation(ex.Message);
         }
 
-        var @event = new Event
+        if (!await categories.ExistsAsync(command.CategoryId, cancellationToken))
         {
-            Name = command.Name,
-            Description = command.Description,
-            Date = command.Date,
-            CategoryId = command.CategoryId
-        };
+            return EventRules.UnknownCategory(command.CategoryId);
+        }
+
+        if (await events.ExistsWithNameOnDayAsync(command.Name, command.Date, cancellationToken))
+        {
+            return Error.Conflict(EventRules.DuplicateOnSameDay);
+        }
+
         events.Add(@event);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -5,6 +5,7 @@ using CleanArch.Application.UseCases.Events.CreateEvent;
 using CleanArch.Application.UseCases.Events.GetEventDetail;
 using CleanArch.Application.UseCases.Events.GetEventsList;
 using CleanArch.Application.UseCases.Events.UpdateEvent;
+using EventEntity = CleanArch.Domain.Entities.Event;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArch.Api.IntegrationTests.Endpoints;
@@ -95,7 +96,7 @@ public class EventEndpointTests(CleanArchApiFactory factory)
     }
 
     [Fact]
-    public async Task Create_InThePast_Returns400_OnTheDateField()
+    public async Task Create_InThePast_Returns400()
     {
         using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
 
@@ -107,8 +108,44 @@ public class EventEndpointTests(CleanArchApiFactory factory)
         }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(CancellationToken);
+        Assert.Equal(EventEntity.ScheduledInThePast, problem!.Detail);
+    }
+
+    [Fact]
+    public async Task Create_WithUnknownCategory_Returns400_OnTheCategoryField()
+    {
+        using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
+
+        var response = await client.PostAsJsonAsync(EventsUrl, new CreateEventCommand
+        {
+            Name = "Orphan",
+            Date = DateTime.UtcNow.AddDays(10),
+            CategoryId = Guid.NewGuid()
+        }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(CancellationToken);
-        Assert.Contains("Date", problem!.Errors.Keys);
+        Assert.Contains("CategoryId", problem!.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Update_IntoThePast_Returns400_AndKeepsTheDate()
+    {
+        using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
+        var (id, command) = await CreateEventAsync(client);
+
+        var response = await client.PutAsJsonAsync(EventsUrl, new UpdateEventCommand
+        {
+            EventId = id,
+            Name = command.Name,
+            Date = DateTime.UtcNow.AddDays(-1),
+            CategoryId = command.CategoryId
+        }, CancellationToken);
+        var detail = await client.GetFromJsonAsync<GetEventDetailResponse>($"{EventsUrl}/{id}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(command.Date, detail!.Date);
     }
 
     [Fact]

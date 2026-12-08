@@ -17,6 +17,8 @@ public interface ICategoryRepository
     /// <summary>All categories with their events; past events only when <paramref name="includePastEvents"/>.</summary>
     Task<IReadOnlyList<Category>> GetAllWithEventsAsync(bool includePastEvents, CancellationToken cancellationToken = default);
 
+    Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<bool> ExistsWithNameAsync(string name, CancellationToken cancellationToken = default);
 
     void Add(Category category);

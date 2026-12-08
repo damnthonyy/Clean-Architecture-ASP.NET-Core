@@ -1,3 +1,4 @@
+using CleanArch.Domain.Entities;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,10 @@ namespace CleanArch.Persistence.UnitTests.Repositories;
 public abstract class RepositoryTestBase : IDisposable
 {
     protected static readonly DateTime FixedUtcNow = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>An event on <paramref name="date"/>, scheduled the day before (so past dates are allowed).</summary>
+    protected static Event ScheduledEvent(string name, DateTime date, Guid categoryId) =>
+        new(name, null, date, categoryId, now: date.AddDays(-1));
     protected static readonly TimeProvider Clock = new FakeClock();
 
     protected RepositoryTestBase()

@@ -29,6 +29,9 @@ public class CategoryRepository(ApplicationDbContext dbContext, TimeProvider tim
         return await categories.Include(c => c.Events.Where(e => e.Date >= today)).ToListAsync(cancellationToken);
     }
 
+    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.Categories.AnyAsync(c => c.Id == id, cancellationToken);
+
     public Task<bool> ExistsWithNameAsync(string name, CancellationToken cancellationToken = default) =>
         dbContext.Categories.AnyAsync(c => c.Name == name, cancellationToken);
 

@@ -73,7 +73,7 @@ public class UnitOfWorkTests : RepositoryTestBase
         var category = new Category { Name = "Workshops" };
 
         categories.Add(category);
-        events.Add(new Event { Name = "Intro", Date = FixedUtcNow.AddDays(10), CategoryId = category.Id });
+        events.Add(ScheduledEvent("Intro", FixedUtcNow.AddDays(10), category.Id));
         await new UnitOfWork(DbContext).SaveChangesAsync(Ct);
 
         Assert.Equal(2, await DbContext.AuditTrails.CountAsync(Ct));
@@ -109,6 +109,16 @@ public class CategoryRepositoryTests : RepositoryTestBase
     }
 
     [Fact]
+    public async Task Exists_MatchesExistingIds()
+    {
+        var seeded = await DbContext.Categories.AsNoTracking().FirstAsync(Ct);
+        var repository = new CategoryRepository(DbContext, Clock);
+
+        Assert.True(await repository.ExistsAsync(seeded.Id, Ct));
+        Assert.False(await repository.ExistsAsync(Guid.NewGuid(), Ct));
+    }
+
+    [Fact]
     public async Task GetAllByName_IsSorted_AndDetached()
     {
         var repository = new CategoryRepository(DbContext, Clock);
@@ -136,8 +146,8 @@ public class CategoryRepositoryTests : RepositoryTestBase
     public async Task GetAllWithEvents_ExcludesPastEvents_UnlessHistoryRequested()
     {
         var category = await DbContext.Categories.FirstAsync(Ct);
-        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Past", Date = FixedUtcNow.Date.AddDays(-1), CategoryId = category.Id });
-        DbContext.Events.Add(new Event { Id = Guid.NewGuid(), Name = "Future", Date = FixedUtcNow.Date.AddDays(1), CategoryId = category.Id });
+        DbContext.Events.Add(ScheduledEvent("Past", FixedUtcNow.Date.AddDays(-1), category.Id));
+        DbContext.Events.Add(ScheduledEvent("Future", FixedUtcNow.Date.AddDays(1), category.Id));
         await DbContext.SaveChangesAsync(Ct);
         DbContext.ChangeTracker.Clear();
 
