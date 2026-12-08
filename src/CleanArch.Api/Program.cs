@@ -37,6 +37,8 @@ builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
 builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
+// Must run before AddIdentityServices, which reads the key to configure token validation.
+var usesTemporaryJwtKey = JwtSigningKey.Ensure(builder.Configuration, builder.Environment);
 builder.Services.AddIdentityServices(builder.Configuration);
 builder.Services.AddFeatureManagement();
 
@@ -125,6 +127,13 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+if (usesTemporaryJwtKey)
+{
+    app.Logger.LogWarning(
+        "No JwtSettings:Key configured: using a temporary key, tokens will be invalid after a restart. " +
+        "Run 'dotnet user-secrets set \"JwtSettings:Key\" \"<at least 32 characters>\"' in src/CleanArch.Api to keep one.");
+}
 
 // Apply pending EF Core migrations (Identity + application tables live in ApplicationDbContext).
 using (var scope = app.Services.CreateScope())

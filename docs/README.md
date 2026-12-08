@@ -177,6 +177,18 @@ dotnet run --project src/CleanArch.App                                  # https:
 The UI calls the API at `ApiBaseUrl` in `src/CleanArch.App/wwwroot/appsettings.json`. The UI's origin must be listed in
 the API's `CORS:AllowedOrigins`; `https://localhost:7200`, `http://localhost:5200` and `http://localhost:8081` already are.
 
+## Configuration and secrets
+
+No secret is stored in the repository.
+
+| Setting | Development | Other environments |
+| --- | --- | --- |
+| `JwtSettings:Key` (at least 32 bytes) | Optional. Without it, a temporary key is generated at startup and tokens stop working after a restart. To keep one: `dotnet user-secrets set "JwtSettings:Key" "<value>" --project src/CleanArch.Api` | **Required** (`JwtSettings__Key` environment variable or a secret store). The API refuses to start without it. |
+| `PublicUrls:Api` | `https://localhost:5001` (in `appsettings.Development.json`) | **Required**: the public base URL of the API, used in the links emailed to users. |
+| `Notifications:AdminEmail` | Optional | Optional. Receives an email when an event is created. |
+
+The JWT key that used to be committed in `appsettings.json` is public: never use it in any environment.
+
 ## Tests
 
 | Project | Framework | Covers |
