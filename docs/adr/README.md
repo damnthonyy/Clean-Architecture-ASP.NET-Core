@@ -1,9 +1,9 @@
-# Décisions d'architecture (ADR)
+# Architecture Decision Records
 
-Ce dossier explique pourquoi le code est organisé tel qu'il est. Chaque fichier décrit une décision : le problème, le choix fait et ses conséquences.
+This folder explains why the code is organised the way it is. Each file records one decision: the problem, the choice made and its consequences.
 
-Le code avant la revue d'architecture est conservé sur la branche `old`.
+The code as it was before the architecture review is kept on the `old` branch.
 
-| N° | Décision | Statut |
+| # | Decision | Status |
 |---|---|---|
-| [0001](0001-documenter-les-decisions-d-architecture.md) | Documenter les décisions d'architecture | Accepté |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
