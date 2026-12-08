@@ -23,10 +23,9 @@ public static class PersistenceServiceRegistration
         // The DbContext stamps CreatedDate/LastModifiedDate with the current time.
         services.TryAddSingleton(TimeProvider.System);
 
-        services.AddScoped(typeof(IGenericRepositoryAsync<>), typeof(GenericRepository<>));
-
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Accounts: UserManager and RoleManager over ApplicationDbContext. AddIdentityCore, not AddIdentity:
         // no cookie authentication, the API authenticates requests with JWT only.

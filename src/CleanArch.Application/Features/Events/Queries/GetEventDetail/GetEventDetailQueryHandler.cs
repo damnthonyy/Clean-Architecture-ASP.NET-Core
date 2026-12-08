@@ -8,20 +8,16 @@ namespace CleanArch.Application.Features.Events.Queries.GetEventDetail;
 
 public class GetEventDetailQueryHandler(
     IMapper mapper,
-    IGenericRepositoryAsync<Event> eventRepository,
-    IGenericRepositoryAsync<Category> categoryRepository)
+    IEventRepository eventRepository)
     : IQueryHandler<GetEventDetailQuery, EventDetailVm>
 {
     public async Task<EventDetailVm> Handle(GetEventDetailQuery request, CancellationToken cancellationToken)
     {
-        var @event = await eventRepository.GetByIdAsync(request.Id)
+        // One query: the category is required, so it is always there.
+        var @event = await eventRepository.GetWithCategoryAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.Id);
         var eventDetailDto = mapper.Map<EventDetailVm>(@event);
-
-        var category = await categoryRepository.GetByIdAsync(@event.CategoryId)
-            ?? throw new NotFoundException(nameof(Category), @event.CategoryId);
-
-        eventDetailDto.Category = mapper.Map<CategoryDto>(category);
+        eventDetailDto.Category = mapper.Map<CategoryDto>(@event.Category);
 
         return eventDetailDto;
     }

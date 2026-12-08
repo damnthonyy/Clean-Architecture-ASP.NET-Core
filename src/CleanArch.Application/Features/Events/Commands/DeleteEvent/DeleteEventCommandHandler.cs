@@ -5,14 +5,15 @@ using CleanArch.Domain.Entities;
 
 namespace CleanArch.Application.Features.Events.Commands.DeleteEvent;
 
-public class DeleteEventCommandHandler(IGenericRepositoryAsync<Event> eventRepository)
+public class DeleteEventCommandHandler(IEventRepository eventRepository, IUnitOfWork unitOfWork)
     : CommandHandler<DeleteEventCommand>
 {
     protected override async Task HandleAsync(DeleteEventCommand request, CancellationToken cancellationToken)
     {
-        var eventToDelete = await eventRepository.GetByIdAsync(request.EventId)
+        var eventToDelete = await eventRepository.GetByIdAsync(request.EventId, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.EventId);
 
-        await eventRepository.DeleteAsync(eventToDelete);
+        eventRepository.Remove(eventToDelete);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

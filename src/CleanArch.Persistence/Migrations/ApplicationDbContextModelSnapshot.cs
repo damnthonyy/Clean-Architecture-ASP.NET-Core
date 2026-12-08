@@ -22,6 +22,183 @@ namespace CleanArch.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CleanArch.Domain.Entities.AuditTrail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AffectedColumns")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NewValues")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValues")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AuditTrails", (string)null);
+                });
+
+            modelBuilder.Entity("CleanArch.Domain.Entities.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("LastModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e601"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Concert",
+                            Name = "Concert"
+                        },
+                        new
+                        {
+                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Musical",
+                            Name = "Musical"
+                        },
+                        new
+                        {
+                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Conference",
+                            Name = "Conference"
+                        });
+                });
+
+            modelBuilder.Entity("CleanArch.Domain.Entities.Event", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("LastModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("Events");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e701"),
+                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Date = new DateTime(2027, 3, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Guitar music concert 2020",
+                            Name = "Guitar hits 2020"
+                        },
+                        new
+                        {
+                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e702"),
+                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Date = new DateTime(2027, 3, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Guitar music concert 2021",
+                            Name = "Guitar hits 2021"
+                        },
+                        new
+                        {
+                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e703"),
+                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Date = new DateTime(2027, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "The tech conference in c#",
+                            Name = "Event 2020"
+                        },
+                        new
+                        {
+                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e704"),
+                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
+                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Date = new DateTime(2027, 7, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "The tech conference in .net core",
+                            Name = "Event 2021"
+                        });
+                });
+
             modelBuilder.Entity("CleanArch.Persistence.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -128,170 +305,6 @@ namespace CleanArch.Persistence.Migrations
                             SecurityStamp = "C8F6D4B2EA035F7B9D1C2E4A6F8B0D3C",
                             TwoFactorEnabled = false,
                             UserName = "basicuser"
-                        });
-                });
-
-            modelBuilder.Entity("CleanArch.Domain.Entities.AuditTrail", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AffectedColumns")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("DateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("NewValues")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OldValues")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PrimaryKey")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TableName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Type")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("AuditTrails");
-                });
-
-            modelBuilder.Entity("CleanArch.Domain.Entities.Category", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("LastModifiedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Categories");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e601"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Concert",
-                            Name = "Concert"
-                        },
-                        new
-                        {
-                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Musical",
-                            Name = "Musical"
-                        },
-                        new
-                        {
-                            Id = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Conference",
-                            Name = "Conference"
-                        });
-                });
-
-            modelBuilder.Entity("CleanArch.Domain.Entities.Event", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CategoryId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("LastModifiedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoryId");
-
-                    b.ToTable("Events");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e701"),
-                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Date = new DateTime(2027, 3, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Guitar music concert 2020",
-                            Name = "Guitar hits 2020"
-                        },
-                        new
-                        {
-                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e702"),
-                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Date = new DateTime(2027, 3, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Guitar music concert 2021",
-                            Name = "Guitar hits 2021"
-                        },
-                        new
-                        {
-                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e703"),
-                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Date = new DateTime(2027, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "The tech conference in c#",
-                            Name = "Event 2020"
-                        },
-                        new
-                        {
-                            Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e704"),
-                            CategoryId = new Guid("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603"),
-                            CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Date = new DateTime(2027, 7, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "The tech conference in .net core",
-                            Name = "Event 2021"
                         });
                 });
 

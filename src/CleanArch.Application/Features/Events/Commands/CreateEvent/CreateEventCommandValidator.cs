@@ -22,12 +22,12 @@ public class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
             .GreaterThan(_ => timeProvider.GetLocalNow().DateTime);
 
         RuleFor(e => e)
-            .MustAsync(EventNameAndDateUnique)
+            .MustAsync(NoEventWithSameNameOnSameDay)
             .WithMessage("An event with the same name and date already exists.");
     }
 
-    private async Task<bool> EventNameAndDateUnique(CreateEventCommand e, CancellationToken token)
+    private async Task<bool> NoEventWithSameNameOnSameDay(CreateEventCommand e, CancellationToken token)
     {
-        return !(await _eventRepository.IsEventNameAndDateUnique(e.Name, e.Date));
+        return !await _eventRepository.ExistsWithNameOnDayAsync(e.Name, e.Date, token);
     }
 }

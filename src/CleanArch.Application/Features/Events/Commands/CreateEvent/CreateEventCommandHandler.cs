@@ -13,6 +13,7 @@ namespace CleanArch.Application.Features.Events.Commands.CreateEvent;
 public class CreateEventCommandHandler(
     IMapper mapper,
     IEventRepository eventRepository,
+    IUnitOfWork unitOfWork,
     IEmailService emailService,
     IOptions<NotificationSettings> notificationSettings,
     TimeProvider timeProvider,
@@ -24,7 +25,7 @@ public class CreateEventCommandHandler(
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken cancellationToken)
     {
         var validator = new CreateEventCommandValidator(eventRepository, timeProvider);
-        var validationResult = await validator.ValidateAsync(request);
+        var validationResult = await validator.ValidateAsync(request, cancellationToken);
 
         if (validationResult.Errors.Count > 0)
         {
@@ -33,7 +34,8 @@ public class CreateEventCommandHandler(
 
         var @event = mapper.Map<Event>(request);
 
-        @event = await eventRepository.AddAsync(@event);
+        eventRepository.Add(@event);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(_adminEmail))
         {

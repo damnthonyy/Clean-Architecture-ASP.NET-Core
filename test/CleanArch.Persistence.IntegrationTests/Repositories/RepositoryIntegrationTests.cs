@@ -26,21 +26,20 @@ public class MigrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sql
     }
 }
 
-public class GenericRepositoryIntegrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sqlServer)
+public class UnitOfWorkIntegrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sqlServer)
 {
     [Fact]
-    public async Task AddAsync_PersistsEntity_StampsAuditColumns_AndWritesAuditTrail()
+    public async Task Save_PersistsTheEntity_StampsAuditColumns_AndWritesAuditTrail()
     {
-        var repository = new GenericRepository<Category>(DbContext);
+        var category = new Category { Name = "Workshops", Description = "Hands-on" };
+        new CategoryRepository(DbContext, Clock).Add(category);
 
-        var added = await repository.AddAsync(new Category { Name = "Workshops", Description = "Hands-on" });
+        await new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken);
 
         DbContext.ChangeTracker.Clear();
-        var reloaded = await repository.GetByIdAsync(added.Id);
+        var reloaded = await new CategoryRepository(DbContext, Clock).GetByIdAsync(category.Id, CancellationToken);
         var audit = await DbContext.AuditTrails.SingleAsync(a => a.TableName == nameof(Category), CancellationToken);
-
-        Assert.NotEqual(Guid.Empty, added.Id);
-        Assert.NotNull(reloaded);
+        Assert.NotEqual(Guid.Empty, category.Id);
         Assert.Equal("Workshops", reloaded.Name);
         Assert.Equal(TestUserId, reloaded.CreatedBy);
         Assert.Equal(FixedUtcNow, reloaded.CreatedDate);
@@ -49,45 +48,76 @@ public class GenericRepositoryIntegrationTests(SqlServerContainer sqlServer) : D
     }
 
     [Fact]
-    public async Task UpdateAsync_PersistsChanges_AndStampsModifiedColumns()
+    public async Task ChangingATrackedEntity_IsSaved_AndStampsModifiedColumns()
     {
-        var repository = new GenericRepository<Category>(DbContext);
-        var category = await repository.AddAsync(new Category { Name = "Before" });
+        var repository = new CategoryRepository(DbContext, Clock);
+        var created = new Category { Name = "Before" };
+        repository.Add(created);
+        await new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken);
         DbContext.ChangeTracker.Clear();
 
+        var category = await repository.GetByIdAsync(created.Id, CancellationToken);
         category.Name = "After";
-        await repository.UpdateAsync(category);
+        await new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken);
 
         DbContext.ChangeTracker.Clear();
-        var reloaded = await repository.GetByIdAsync(category.Id);
-
+        var reloaded = await repository.GetByIdAsync(created.Id, CancellationToken);
         Assert.Equal("After", reloaded.Name);
         Assert.Equal(TestUserId, reloaded.LastModifiedBy);
         Assert.Equal(FixedUtcNow, reloaded.LastModifiedDate);
     }
 
     [Fact]
-    public async Task DeleteAsync_RemovesEntity()
+    public async Task Remove_DeletesTheEntity()
     {
-        var repository = new GenericRepository<Category>(DbContext);
-        var category = await repository.AddAsync(new Category { Name = "Temporary" });
+        var repository = new CategoryRepository(DbContext, Clock);
+        var created = new Category { Name = "Temporary" };
+        repository.Add(created);
+        await new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        await repository.DeleteAsync(category);
+        repository.Remove(await repository.GetByIdAsync(created.Id, CancellationToken));
+        await new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken);
 
         DbContext.ChangeTracker.Clear();
-        Assert.Null(await repository.GetByIdAsync(category.Id));
+        Assert.Null(await repository.GetByIdAsync(created.Id, CancellationToken));
     }
 
     [Fact]
-    public async Task GetPagedResponseAsync_ReturnsRequestedPage()
+    public async Task Save_IsAllOrNothing()
     {
-        var repository = new GenericRepository<Category>(DbContext);
+        var category = new Category { Name = "Workshops" };
+        new CategoryRepository(DbContext, Clock).Add(category);
+        // Too long for the column: the whole save fails, including the valid category.
+        new EventRepository(DbContext).Add(new Event { Name = new string('x', 51), Date = FixedUtcNow, CategoryId = category.Id });
 
-        var page = await repository.GetPagedResponseAsync(page: 2, size: 2);
+        await Assert.ThrowsAsync<DbUpdateException>(() => new UnitOfWork(DbContext).SaveChangesAsync(CancellationToken));
 
-        Assert.Single(page);
+        DbContext.ChangeTracker.Clear();
+        Assert.False(await DbContext.Categories.AnyAsync(c => c.Name == "Workshops", CancellationToken));
     }
+}
+
+public class EntityConfigurationIntegrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sqlServer)
+{
+    [Theory]
+    [InlineData("Categories", "Name", 50, false)]
+    [InlineData("Events", "Name", 50, false)]
+    [InlineData("Events", "CreatedBy", 450, true)]
+    [InlineData("AuditTrails", "TableName", 128, false)]
+    public async Task Columns_MatchTheBusinessLimits(string table, string column, int maxLength, bool nullable)
+    {
+        var rows = await DbContext.Database.SqlQuery<ColumnInfo>($"""
+            SELECT CHARACTER_MAXIMUM_LENGTH AS MaxLength, CAST(CASE IS_NULLABLE WHEN 'YES' THEN 1 ELSE 0 END AS bit) AS Nullable
+            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = {table} AND COLUMN_NAME = {column}
+            """).ToListAsync(CancellationToken);
+
+        var info = Assert.Single(rows);
+        Assert.Equal(maxLength, info.MaxLength);
+        Assert.Equal(nullable, info.Nullable);
+    }
+
+    public sealed record ColumnInfo(int MaxLength, bool Nullable);
 }
 
 public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sqlServer)
@@ -95,15 +125,15 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
     [Theory]
     [InlineData("Concert", true)]
     [InlineData("Unknown", false)]
-    public async Task IsCategoryName_MatchesExistingNames(string name, bool expected)
+    public async Task ExistsWithName_MatchesExistingNames(string name, bool expected)
     {
         var repository = new CategoryRepository(DbContext, Clock);
 
-        Assert.Equal(expected, await repository.IsCategoryName(name));
+        Assert.Equal(expected, await repository.ExistsWithNameAsync(name, CancellationToken));
     }
 
     [Fact]
-    public async Task GetCategoriesWithEvents_ExcludesPastEvents_UnlessHistoryRequested()
+    public async Task GetAllWithEvents_FiltersPastEvents_InTheDatabase()
     {
         var category = await DbContext.Categories.FirstAsync(CancellationToken);
         DbContext.Events.Add(new Event { Name = "Past", Date = FixedUtcNow.Date.AddDays(-1), CategoryId = category.Id });
@@ -113,8 +143,8 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
 
         var repository = new CategoryRepository(DbContext, Clock);
 
-        var upcoming = (await repository.GetCategoriesWithEvents(includePassedEvents: false)).Single(c => c.Id == category.Id);
-        var all = (await repository.GetCategoriesWithEvents(includePassedEvents: true)).Single(c => c.Id == category.Id);
+        var upcoming = (await repository.GetAllWithEventsAsync(includePastEvents: false, CancellationToken)).Single(c => c.Id == category.Id);
+        var all = (await repository.GetAllWithEventsAsync(includePastEvents: true, CancellationToken)).Single(c => c.Id == category.Id);
 
         Assert.DoesNotContain("Past", upcoming.Events.Select(e => e.Name));
         Assert.Contains("Future", upcoming.Events.Select(e => e.Name));
@@ -125,12 +155,22 @@ public class CategoryRepositoryIntegrationTests(SqlServerContainer sqlServer) : 
 public class EventRepositoryIntegrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sqlServer)
 {
     [Fact]
-    public async Task IsEventNameAndDateUnique_TranslatesDateComparison_OnSqlServer()
+    public async Task ExistsWithNameOnDay_TranslatesTheDateComparison_OnSqlServer()
     {
         var seeded = await DbContext.Events.FirstAsync(CancellationToken);
         var repository = new EventRepository(DbContext);
 
-        Assert.True(await repository.IsEventNameAndDateUnique(seeded.Name, seeded.Date.Date.AddHours(3)));
-        Assert.False(await repository.IsEventNameAndDateUnique(seeded.Name, seeded.Date.AddDays(1)));
+        Assert.True(await repository.ExistsWithNameOnDayAsync(seeded.Name, seeded.Date.Date.AddHours(3), CancellationToken));
+        Assert.False(await repository.ExistsWithNameOnDayAsync(seeded.Name, seeded.Date.AddDays(1), CancellationToken));
+    }
+
+    [Fact]
+    public async Task GetWithCategory_LoadsTheCategory_InOneQuery()
+    {
+        var seeded = await DbContext.Events.AsNoTracking().FirstAsync(CancellationToken);
+
+        var @event = await new EventRepository(DbContext).GetWithCategoryAsync(seeded.Id, CancellationToken);
+
+        Assert.Equal(seeded.CategoryId, @event.Category.Id);
     }
 }

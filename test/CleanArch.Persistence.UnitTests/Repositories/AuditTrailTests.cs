@@ -16,14 +16,17 @@ namespace CleanArch.Persistence.UnitTests.Repositories;
 public class AuditTrailTests : RepositoryTestBase
 {
     [Fact]
-    public async Task UpdateAsync_WritesUpdateAudit_WithOldAndNewValues()
+    public async Task Update_WritesUpdateAudit_WithTheChangedColumnOnly()
     {
-        var repository = new GenericRepository<Category>(DbContext);
-        var category = await repository.AddAsync(new Category { Id = Guid.NewGuid(), Name = "Before" });
+        var repository = new CategoryRepository(DbContext, Clock);
+        var created = new Category { Name = "Before", Description = "unchanged" };
+        repository.Add(created);
+        await DbContext.SaveChangesAsync(Ct);
         DbContext.ChangeTracker.Clear();
 
+        var category = await repository.GetByIdAsync(created.Id, Ct);
         category.Name = "After";
-        await repository.UpdateAsync(category);
+        await new UnitOfWork(DbContext).SaveChangesAsync(Ct);
 
         var audit = await DbContext.AuditTrails.SingleAsync(a => a.Type == AuditType.Update.ToString(), Ct);
         var oldValues = JsonConvert.DeserializeObject<Dictionary<string, object>>(audit.OldValues);
@@ -32,17 +35,23 @@ public class AuditTrailTests : RepositoryTestBase
         Assert.Contains(category.Id.ToString(), audit.PrimaryKey);
         Assert.Equal("After", newValues["Name"]);
         Assert.Contains("Name", oldValues.Keys);
-        Assert.Contains("Name", audit.AffectedColumns);
+        // Change tracking records the columns that changed (plus the modification stamp), not every column of the row.
+        Assert.Equivalent(new[] { "Name", "LastModifiedBy", "LastModifiedDate" },
+            JsonConvert.DeserializeObject<List<string>>(audit.AffectedColumns), strict: true);
+        Assert.DoesNotContain("Description", newValues.Keys);
     }
 
     [Fact]
-    public async Task DeleteAsync_WritesDeleteAudit_WithOldValuesOnly()
+    public async Task Remove_WritesDeleteAudit_WithOldValuesOnly()
     {
-        var repository = new GenericRepository<Category>(DbContext);
-        var category = await repository.AddAsync(new Category { Id = Guid.NewGuid(), Name = "Doomed" });
+        var repository = new CategoryRepository(DbContext, Clock);
+        var created = new Category { Name = "Doomed" };
+        repository.Add(created);
+        await DbContext.SaveChangesAsync(Ct);
         DbContext.ChangeTracker.Clear();
 
-        await repository.DeleteAsync(category);
+        repository.Remove(await repository.GetByIdAsync(created.Id, Ct));
+        await new UnitOfWork(DbContext).SaveChangesAsync(Ct);
 
         var audit = await DbContext.AuditTrails.SingleAsync(a => a.Type == AuditType.Delete.ToString(), Ct);
         Assert.Contains("Doomed", audit.OldValues);
@@ -62,7 +71,9 @@ public class AuditTrailTests : RepositoryTestBase
             .Options;
         await using var context = new ApplicationDbContext(options, anonymous.Object, clock.Object);
 
-        var added = await new GenericRepository<Category>(context).AddAsync(new Category { Id = Guid.NewGuid(), Name = "Anon" });
+        var added = new Category { Name = "Anon" };
+        new CategoryRepository(context, clock.Object).Add(added);
+        await new UnitOfWork(context).SaveChangesAsync(Ct);
 
         Assert.Equal(0, await context.AuditTrails.CountAsync(Ct));
         Assert.Null(added.CreatedBy);
@@ -84,7 +95,7 @@ public class PersistenceServiceRegistrationTests
         var registered = services.Select(d => (d.ServiceType, d.ImplementationType)).ToList();
         Assert.Contains((typeof(ICategoryRepository), typeof(CategoryRepository)), registered);
         Assert.Contains((typeof(IEventRepository), typeof(EventRepository)), registered);
-        Assert.Contains((typeof(IGenericRepositoryAsync<>), typeof(GenericRepository<>)), registered);
+        Assert.Contains((typeof(IUnitOfWork), typeof(UnitOfWork)), registered);
         Assert.Contains(services, d => d.ServiceType == typeof(ApplicationDbContext));
         Assert.Contains((typeof(IAccountStore), typeof(AccountStore)), registered);
     }

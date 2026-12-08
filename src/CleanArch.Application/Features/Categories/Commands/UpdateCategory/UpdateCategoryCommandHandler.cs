@@ -6,12 +6,12 @@ using MapsterMapper;
 
 namespace CleanArch.Application.Features.Categories.Commands.UpdateCategory;
 
-public class UpdateCategoryCommandHandler(IMapper mapper, IGenericRepositoryAsync<Category> categoryRepository)
+public class UpdateCategoryCommandHandler(IMapper mapper, ICategoryRepository categoryRepository, IUnitOfWork unitOfWork)
     : CommandHandler<UpdateCategoryCommand>
 {
     protected override async Task HandleAsync(UpdateCategoryCommand request, CancellationToken cancellationToken)
     {
-        var categoryToUpdate = await categoryRepository.GetByIdAsync(request.CategoryId)
+        var categoryToUpdate = await categoryRepository.GetByIdAsync(request.CategoryId, cancellationToken)
             ?? throw new NotFoundException(nameof(Category), request.CategoryId);
 
         var validator = new UpdateCategoryCommandValidator();
@@ -22,6 +22,7 @@ public class UpdateCategoryCommandHandler(IMapper mapper, IGenericRepositoryAsyn
 
         mapper.Map(request, categoryToUpdate);
 
-        await categoryRepository.UpdateAsync(categoryToUpdate);
+        // The category is tracked: saving writes the changed columns only.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

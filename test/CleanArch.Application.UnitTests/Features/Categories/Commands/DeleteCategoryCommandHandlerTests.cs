@@ -10,32 +10,35 @@ public class DeleteCategoryCommandHandlerTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private readonly Mock<IGenericRepositoryAsync<Category>> _repository = new();
+    private readonly Mock<ICategoryRepository> _repository = new();
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly DeleteCategoryCommandHandler _handler;
 
     public DeleteCategoryCommandHandlerTests()
     {
-        _handler = new DeleteCategoryCommandHandler(_repository.Object);
+        _handler = new DeleteCategoryCommandHandler(_repository.Object, _unitOfWork.Object);
     }
 
     [Fact]
     public async Task Handle_ExistingCategory_DeletesIt()
     {
         var existing = new Category { Id = Guid.NewGuid(), Name = "Concert" };
-        _repository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        _repository.Setup(r => r.GetByIdAsync(existing.Id, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
 
         await _handler.Handle(new DeleteCategoryCommand { CategoryId = existing.Id }, Ct);
 
-        _repository.Verify(r => r.DeleteAsync(existing), Times.Once);
+        _repository.Verify(r => r.Remove(existing), Times.Once);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task Handle_UnknownCategory_ThrowsNotFound()
     {
-        _repository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Category)null);
+        _repository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((Category)null);
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             _handler.Handle(new DeleteCategoryCommand { CategoryId = Guid.NewGuid() }, Ct));
-        _repository.Verify(r => r.DeleteAsync(It.IsAny<Category>()), Times.Never);
+        _repository.Verify(r => r.Remove(It.IsAny<Category>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

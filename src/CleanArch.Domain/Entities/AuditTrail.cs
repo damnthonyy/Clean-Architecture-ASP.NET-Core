@@ -1,8 +1,6 @@
-using CleanArch.Domain.Common;
-
 namespace CleanArch.Domain.Entities;
 
-public class AuditTrail : IHasKey<int>
+public class AuditTrail
 {
     public int Id { get; set; }
     public string UserId { get; set; }

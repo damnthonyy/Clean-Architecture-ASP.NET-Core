@@ -6,12 +6,12 @@ using MapsterMapper;
 
 namespace CleanArch.Application.Features.Events.Commands.UpdateEvent;
 
-public class UpdateEventCommandHandler(IMapper mapper, IGenericRepositoryAsync<Event> eventRepository)
+public class UpdateEventCommandHandler(IMapper mapper, IEventRepository eventRepository, IUnitOfWork unitOfWork)
     : CommandHandler<UpdateEventCommand>
 {
     protected override async Task HandleAsync(UpdateEventCommand request, CancellationToken cancellationToken)
     {
-        var eventToUpdate = await eventRepository.GetByIdAsync(request.EventId)
+        var eventToUpdate = await eventRepository.GetByIdAsync(request.EventId, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.EventId);
 
         var validator = new UpdateEventCommandValidator();
@@ -22,6 +22,7 @@ public class UpdateEventCommandHandler(IMapper mapper, IGenericRepositoryAsync<E
 
         mapper.Map(request, eventToUpdate);
 
-        await eventRepository.UpdateAsync(eventToUpdate);
+        // The event is tracked: saving writes the changed columns only.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

@@ -16,7 +16,6 @@ public sealed class ApplicationDbContext : AuditableContext
         TimeProvider timeProvider)
        : base(options)
     {
-        ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
     }
@@ -29,13 +28,7 @@ public sealed class ApplicationDbContext : AuditableContext
         // Identity model, custom Identity table names and Identity seed data (IdentityContext).
         base.OnModelCreating(builder);
 
-        foreach (var property in builder.Model.GetEntityTypes()
-       .SelectMany(t => t.GetProperties())
-       .Where(p => p.ClrType == typeof(decimal) || p.ClrType == typeof(decimal?)))
-        {
-            property.SetColumnType("decimal(18,2)");
-        }
-
+        // Keys, lengths and relationships: one IEntityTypeConfiguration per entity in Configurations/.
         builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
         builder.ApplicationSeed();
     }

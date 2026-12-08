@@ -9,7 +9,7 @@ public class GetCategoriesListWithEventsQueryHandler(IMapper mapper, ICategoryRe
 {
     public async Task<List<CategoryEventListVm>> Handle(GetCategoriesListWithEventsQuery request, CancellationToken cancellationToken)
     {
-        var list = await categoryRepository.GetCategoriesWithEvents(request.IncludeHistory);
+        var list = await categoryRepository.GetAllWithEventsAsync(request.IncludeHistory, cancellationToken);
         return mapper.Map<List<CategoryEventListVm>>(list);
     }
 }

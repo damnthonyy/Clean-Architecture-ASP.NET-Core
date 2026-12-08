@@ -17,7 +17,7 @@ public class GetCategoriesListWithEventsQueryHandlerTests
         var eventId = Guid.NewGuid();
         var date = new DateTime(2027, 5, 1);
         var repository = new Mock<ICategoryRepository>();
-        repository.Setup(r => r.GetCategoriesWithEvents(includeHistory)).ReturnsAsync(
+        repository.Setup(r => r.GetAllWithEventsAsync(includeHistory, It.IsAny<CancellationToken>())).ReturnsAsync(
         [
             new Category
             {
@@ -39,6 +39,6 @@ public class GetCategoriesListWithEventsQueryHandlerTests
         Assert.Equal("Live", @event.Name);
         Assert.Equal(date, @event.Date);
         Assert.Equal(categoryId, @event.CategoryId);
-        repository.Verify(r => r.GetCategoriesWithEvents(includeHistory), Times.Once);
+        repository.Verify(r => r.GetAllWithEventsAsync(includeHistory, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -16,7 +16,7 @@ public class CreateEventCommandValidatorTests
 
     public CreateEventCommandValidatorTests()
     {
-        _repository.Setup(r => r.IsEventNameAndDateUnique(It.IsAny<string>(), It.IsAny<DateTime>())).ReturnsAsync(false);
+        _repository.Setup(r => r.ExistsWithNameOnDayAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         var clock = new Mock<TimeProvider>();
         clock.Setup(c => c.GetUtcNow()).Returns(Now);
         clock.SetupGet(c => c.LocalTimeZone).Returns(TimeZoneInfo.Utc);
@@ -82,7 +82,7 @@ public class CreateEventCommandValidatorTests
     [Fact]
     public async Task DuplicateNameAndDate_IsInvalid()
     {
-        _repository.Setup(r => r.IsEventNameAndDateUnique("Expo", It.IsAny<DateTime>())).ReturnsAsync(true);
+        _repository.Setup(r => r.ExistsWithNameOnDayAsync("Expo", It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(Valid(), Ct);
 

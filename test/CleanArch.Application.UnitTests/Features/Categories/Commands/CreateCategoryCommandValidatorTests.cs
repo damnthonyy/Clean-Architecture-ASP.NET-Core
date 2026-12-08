@@ -14,7 +14,7 @@ public class CreateCategoryCommandValidatorTests
 
     public CreateCategoryCommandValidatorTests()
     {
-        _repository.Setup(r => r.IsCategoryName(It.IsAny<string>())).ReturnsAsync(false);
+        _repository.Setup(r => r.ExistsWithNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _validator = new CreateCategoryCommandValidator(_repository.Object);
     }
 
@@ -47,7 +47,7 @@ public class CreateCategoryCommandValidatorTests
     [Fact]
     public async Task DuplicateName_IsInvalid()
     {
-        _repository.Setup(r => r.IsCategoryName("Concert")).ReturnsAsync(true);
+        _repository.Setup(r => r.ExistsWithNameAsync("Concert", It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(new CreateCategoryCommand { Name = "Concert" }, Ct);
 

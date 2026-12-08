@@ -38,17 +38,14 @@ public static class RepositoryMocks
         };
 
         var mockCategoryRepository = new Mock<ICategoryRepository>();
-        mockCategoryRepository.Setup(repo => repo.ListAllAsync()).ReturnsAsync(categories);
+        mockCategoryRepository.Setup(repo => repo.GetAllByNameAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => categories.OrderBy(c => c.Name).ToList());
 
-        mockCategoryRepository.Setup(repo => repo.AddAsync(It.IsAny<Category>())).ReturnsAsync(
-            (Category category) =>
-            {
-                categories.Add(category);
-                return category;
-            });
+        mockCategoryRepository.Setup(repo => repo.Add(It.IsAny<Category>()))
+            .Callback((Category category) => categories.Add(category));
 
-        mockCategoryRepository.Setup(repo => repo.IsCategoryName(It.IsAny<string>())).ReturnsAsync(
-            (string name) => categories.Any(c => c.Name == name));
+        mockCategoryRepository.Setup(repo => repo.ExistsWithNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string name, CancellationToken _) => categories.Any(c => c.Name == name));
 
         return mockCategoryRepository;
     }

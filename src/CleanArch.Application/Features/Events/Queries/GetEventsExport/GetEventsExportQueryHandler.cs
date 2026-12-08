@@ -8,13 +8,13 @@ namespace CleanArch.Application.Features.Events.Queries.GetEventsExport;
 
 public class GetEventsExportQueryHandler(
     IMapper mapper,
-    IGenericRepositoryAsync<Event> eventRepository,
+    IEventRepository eventRepository,
     ICsvExporter csvExporter)
     : IQueryHandler<GetEventsExportQuery, EventExportFileVm>
 {
     public async Task<EventExportFileVm> Handle(GetEventsExportQuery request, CancellationToken cancellationToken)
     {
-        var allEvents = mapper.Map<List<EventExportDto>>((await eventRepository.ListAllAsync()).OrderBy(x => x.Date));
+        var allEvents = mapper.Map<List<EventExportDto>>(await eventRepository.GetAllByDateAsync(cancellationToken));
 
         var fileData = csvExporter.ExportEventsToCsv(allEvents);
 

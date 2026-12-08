@@ -66,10 +66,9 @@ Design Pattern
 - [x] Mediator design pattern (lightweight custom CQRS dispatcher - no MediatR dependency)
     - [x] Dispatcher pipeline support (`IPipelineBehavior`) for cross-cutting steps around commands and queries
 - [x] Repository design pattern
-- [x] Generic Repository pattern (`IGenericRepositoryAsync<T>`)
 - [x] Value Object pattern
 - [x] Options pattern (`IOptions<JwtSettings>`, `IOptions<MailSettings>`)
-- [x] Unit of work 
+- [x] Unit of work (`IUnitOfWork`: one save per use case)
 - [x] Factory design pattern
  
 Backend

@@ -14,10 +14,10 @@ public class GetCategoriesListQueryHandlerTests
 
         var result = await handler.Handle(new GetCategoriesListQuery(), TestContext.Current.CancellationToken);
 
-        var categories = await repository.Object.ListAllAsync();
+        var categories = await repository.Object.GetAllByNameAsync(TestContext.Current.CancellationToken);
         Assert.IsType<List<CategoryListVm>>(result);
         Assert.Equal(4, result.Count);
-        // Sorted by name, and Category.Id is mapped onto CategoryListVm.CategoryId.
+        // Order comes from the repository (sorted by name); Category.Id is mapped onto CategoryListVm.CategoryId.
         Assert.Equal(result.Select(c => c.Name).Order(), result.Select(c => c.Name));
         Assert.Equal(categories.Select(c => c.Id).Order(), result.Select(c => c.CategoryId).Order());
     }

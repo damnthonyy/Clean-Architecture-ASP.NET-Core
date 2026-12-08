@@ -17,6 +17,7 @@ public class CreateEventCommandHandlerTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly Mock<IEventRepository> _repository = new();
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<IEmailService> _emailService = new();
     private readonly Mock<ILogger<CreateEventCommandHandler>> _logger = new();
     private readonly Guid _generatedId = Guid.NewGuid();
@@ -24,12 +25,9 @@ public class CreateEventCommandHandlerTests
 
     public CreateEventCommandHandlerTests()
     {
-        _repository.Setup(r => r.IsEventNameAndDateUnique(It.IsAny<string>(), It.IsAny<DateTime>())).ReturnsAsync(false);
-        _repository.Setup(r => r.AddAsync(It.IsAny<Event>())).ReturnsAsync((Event e) =>
-        {
-            e.Id = _generatedId;
-            return e;
-        });
+        _repository.Setup(r => r.ExistsWithNameOnDayAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        // EF Core generates the Guid key when the event is added.
+        _repository.Setup(r => r.Add(It.IsAny<Event>())).Callback((Event e) => e.Id = _generatedId);
         _handler = CreateHandler(AdminEmail);
     }
 
@@ -38,6 +36,7 @@ public class CreateEventCommandHandlerTests
     private CreateEventCommandHandler CreateHandler(string adminEmail) => new(
         MapperFactory.Create(),
         _repository.Object,
+        _unitOfWork.Object,
         _emailService.Object,
         Options.Create(new NotificationSettings { AdminEmail = adminEmail }),
         TimeProvider.System,
@@ -59,11 +58,12 @@ public class CreateEventCommandHandlerTests
         var id = await _handler.Handle(command, Ct);
 
         Assert.Equal(_generatedId, id);
-        _repository.Verify(r => r.AddAsync(It.Is<Event>(e =>
+        _repository.Verify(r => r.Add(It.Is<Event>(e =>
             e.Name == command.Name &&
             e.Description == command.Description &&
             e.Date == command.Date &&
             e.CategoryId == command.CategoryId)), Times.Once);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -113,7 +113,8 @@ public class CreateEventCommandHandlerTests
         var ex = await Assert.ThrowsAsync<ValidationException>(() => _handler.Handle(command, Ct));
 
         Assert.NotEmpty(ex.ValidationErrors);
-        _repository.Verify(r => r.AddAsync(It.IsAny<Event>()), Times.Never);
+        _repository.Verify(r => r.Add(It.IsAny<Event>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         _emailService.Verify(s => s.SendEmailAsync(It.IsAny<MailRequest>()), Times.Never);
     }
 }

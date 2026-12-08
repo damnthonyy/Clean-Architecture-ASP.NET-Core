@@ -11,46 +11,49 @@ public class UpdateCategoryCommandHandlerTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private readonly Mock<IGenericRepositoryAsync<Category>> _repository = new();
+    private readonly Mock<ICategoryRepository> _repository = new();
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly UpdateCategoryCommandHandler _handler;
 
     public UpdateCategoryCommandHandlerTests()
     {
-        _handler = new UpdateCategoryCommandHandler(MapperFactory.Create(), _repository.Object);
+        _handler = new UpdateCategoryCommandHandler(MapperFactory.Create(), _repository.Object, _unitOfWork.Object);
     }
 
     [Fact]
     public async Task Handle_ExistingCategory_MapsNameAndUpdates()
     {
         var existing = new Category { Id = Guid.NewGuid(), Name = "Old", Description = "kept" };
-        _repository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        _repository.Setup(r => r.GetByIdAsync(existing.Id, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
 
         await _handler.Handle(new UpdateCategoryCommand { CategoryId = existing.Id, Name = "New" }, Ct);
 
-        _repository.Verify(r => r.UpdateAsync(It.Is<Category>(c =>
-            c.Id == existing.Id && c.Name == "New" && c.Description == "kept")), Times.Once);
+        // The tracked entity is changed in place, then saved.
+        Assert.Equal("New", existing.Name);
+        Assert.Equal("kept", existing.Description);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task Handle_UnknownCategory_ThrowsNotFound()
     {
-        _repository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Category)null);
+        _repository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((Category)null);
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             _handler.Handle(new UpdateCategoryCommand { CategoryId = Guid.NewGuid(), Name = "New" }, Ct));
-        _repository.Verify(r => r.UpdateAsync(It.IsAny<Category>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
     public async Task Handle_InvalidName_ThrowsValidationException_AndDoesNotUpdate()
     {
         var existing = new Category { Id = Guid.NewGuid(), Name = "Old" };
-        _repository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        _repository.Setup(r => r.GetByIdAsync(existing.Id, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
             _handler.Handle(new UpdateCategoryCommand { CategoryId = existing.Id, Name = "" }, Ct));
 
         Assert.NotEmpty(ex.ValidationErrors);
-        _repository.Verify(r => r.UpdateAsync(It.IsAny<Category>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

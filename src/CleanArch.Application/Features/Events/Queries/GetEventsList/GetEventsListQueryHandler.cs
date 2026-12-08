@@ -5,12 +5,12 @@ using CleanArch.Application.CQRS;
 
 namespace CleanArch.Application.Features.Events.Queries.GetEventsList;
 
-public class GetEventsListQueryHandler(IMapper mapper, IGenericRepositoryAsync<Event> eventRepository)
+public class GetEventsListQueryHandler(IMapper mapper, IEventRepository eventRepository)
     : IQueryHandler<GetEventsListQuery, List<EventListVm>>
 {
     public async Task<List<EventListVm>> Handle(GetEventsListQuery request, CancellationToken cancellationToken)
     {
-        var allEvents = (await eventRepository.ListAllAsync()).OrderBy(x => x.Date);
+        var allEvents = await eventRepository.GetAllByDateAsync(cancellationToken);
         return mapper.Map<List<EventListVm>>(allEvents);
     }
 }

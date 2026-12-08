@@ -15,12 +15,13 @@ public class GetEventsListQueryHandlerTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Handle_ReturnsEventsSortedByDate_WithIdMappedToEventId()
+    public async Task Handle_ReturnsEventsInRepositoryOrder_WithIdMappedToEventId()
     {
         var late = new Event { Id = Guid.NewGuid(), Name = "Late", Date = new DateTime(2027, 12, 1) };
         var early = new Event { Id = Guid.NewGuid(), Name = "Early", Date = new DateTime(2027, 1, 1) };
-        var repository = new Mock<IGenericRepositoryAsync<Event>>();
-        repository.Setup(r => r.ListAllAsync()).ReturnsAsync([late, early]);
+        var repository = new Mock<IEventRepository>();
+        // The repository sorts by date.
+        repository.Setup(r => r.GetAllByDateAsync(It.IsAny<CancellationToken>())).ReturnsAsync([early, late]);
         var handler = new GetEventsListQueryHandler(MapperFactory.Create(), repository.Object);
 
         var result = await handler.Handle(new GetEventsListQuery(), Ct);
@@ -32,8 +33,8 @@ public class GetEventsListQueryHandlerTests
     [Fact]
     public async Task Handle_NoEvents_ReturnsEmptyList()
     {
-        var repository = new Mock<IGenericRepositoryAsync<Event>>();
-        repository.Setup(r => r.ListAllAsync()).ReturnsAsync([]);
+        var repository = new Mock<IEventRepository>();
+        repository.Setup(r => r.GetAllByDateAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var handler = new GetEventsListQueryHandler(MapperFactory.Create(), repository.Object);
 
         var result = await handler.Handle(new GetEventsListQuery(), Ct);
@@ -46,22 +47,20 @@ public class GetEventDetailQueryHandlerTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private readonly Mock<IGenericRepositoryAsync<Event>> _events = new();
-    private readonly Mock<IGenericRepositoryAsync<Category>> _categories = new();
+    private readonly Mock<IEventRepository> _events = new();
     private readonly GetEventDetailQueryHandler _handler;
 
     public GetEventDetailQueryHandlerTests()
     {
-        _handler = new GetEventDetailQueryHandler(MapperFactory.Create(), _events.Object, _categories.Object);
+        _handler = new GetEventDetailQueryHandler(MapperFactory.Create(), _events.Object);
     }
 
     [Fact]
     public async Task Handle_ExistingEvent_ReturnsDetailWithCategory()
     {
         var category = new Category { Id = Guid.NewGuid(), Name = "Concert" };
-        var @event = new Event { Id = Guid.NewGuid(), Name = "Live", Description = "desc", Date = new DateTime(2027, 3, 3), CategoryId = category.Id };
-        _events.Setup(r => r.GetByIdAsync(@event.Id)).ReturnsAsync(@event);
-        _categories.Setup(r => r.GetByIdAsync(category.Id)).ReturnsAsync(category);
+        var @event = new Event { Id = Guid.NewGuid(), Name = "Live", Description = "desc", Date = new DateTime(2027, 3, 3), CategoryId = category.Id, Category = category };
+        _events.Setup(r => r.GetWithCategoryAsync(@event.Id, It.IsAny<CancellationToken>())).ReturnsAsync(@event);
 
         var result = await _handler.Handle(new GetEventDetailQuery { Id = @event.Id }, Ct);
 
@@ -77,33 +76,22 @@ public class GetEventDetailQueryHandlerTests
     [Fact]
     public async Task Handle_UnknownEvent_ThrowsNotFound()
     {
-        _events.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Event)null);
+        _events.Setup(r => r.GetWithCategoryAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((Event)null);
 
         await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(new GetEventDetailQuery { Id = Guid.NewGuid() }, Ct));
-    }
-
-    [Fact]
-    public async Task Handle_EventWithMissingCategory_ThrowsNotFound()
-    {
-        var @event = new Event { Id = Guid.NewGuid(), CategoryId = Guid.NewGuid() };
-        _events.Setup(r => r.GetByIdAsync(@event.Id)).ReturnsAsync(@event);
-        _categories.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Category)null);
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(new GetEventDetailQuery { Id = @event.Id }, Ct));
-
-        Assert.StartsWith("Category (", ex.Message);
     }
 }
 
 public class GetEventsExportQueryHandlerTests
 {
     [Fact]
-    public async Task Handle_ExportsEventsSortedByDate_AsCsvFile()
+    public async Task Handle_ExportsEventsInRepositoryOrder_AsCsvFile()
     {
         var late = new Event { Id = Guid.NewGuid(), Name = "Late", Date = new DateTime(2027, 12, 1) };
         var early = new Event { Id = Guid.NewGuid(), Name = "Early", Date = new DateTime(2027, 1, 1) };
-        var repository = new Mock<IGenericRepositoryAsync<Event>>();
-        repository.Setup(r => r.ListAllAsync()).ReturnsAsync([late, early]);
+        var repository = new Mock<IEventRepository>();
+        // The repository sorts by date.
+        repository.Setup(r => r.GetAllByDateAsync(It.IsAny<CancellationToken>())).ReturnsAsync([early, late]);
 
         List<EventExportDto> exported = null;
         var csvBytes = new byte[] { 1, 2, 3 };

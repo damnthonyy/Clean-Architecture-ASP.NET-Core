@@ -23,3 +23,9 @@ A loop forces `decimal` columns to `decimal(18,2)`, but no entity has a decimal 
 - The database schema matches the business limits; a new migration applies the column changes.
 - Domain stays free of persistence attributes ([ADR 0002](0002-domain-has-no-framework-dependency.md)).
 - A unique index on `(Name, Date)` for events can back up the uniqueness rule at database level.
+
+## Implementation notes
+
+- Migration `ConfigureEntityColumns`: `Name` is `nvarchar(50) NOT NULL` for categories and events; `CreatedBy`, `LastModifiedBy` and `AuditTrails.UserId` are `nvarchar(450)` like the Identity user id; `AuditTrails.Type` and `TableName` are required and bounded. It only alters columns; a `NULL` name in existing data becomes an empty string.
+- Deleting a category still deletes its events (cascade), now declared explicitly.
+- No unique index on events: the rule is "same name on the same *day*", which an index on `(Name, Date)` does not express.

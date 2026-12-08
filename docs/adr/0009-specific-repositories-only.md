@@ -35,3 +35,11 @@ Application exposes `IGenericRepositoryAsync<T>` (`GetByIdAsync`, `ListAllAsync`
 
 - **Keep the generic repository.** Rejected for the reasons above.
 - **No repository, handlers use the DbContext directly.** Rejected: Application would depend on Entity Framework Core, breaking the dependency rule.
+
+## Implementation notes
+
+- `IUnitOfWork` is implemented by `Persistence/Repositories/UnitOfWork` over the request-scoped `DbContext`.
+- The global `QueryTrackingBehavior.NoTracking` is removed. Read methods use `AsNoTracking()`; `GetByIdAsync`, used before a change or a deletion, returns a tracked entity. Saving then writes only the changed columns, and the audit trail lists only those columns instead of every column of the row. It also removes the conflicts the global setting caused with ASP.NET Core Identity.
+- `GetEventDetail` reads the event and its category in one query (`GetWithCategoryAsync`) instead of two.
+- Uniqueness checks are named after what they check: `ExistsWithNameAsync`, `ExistsWithNameOnDayAsync` (the old `IsEventNameAndDateUnique` returned `true` when the event was *not* unique).
+- Repositories still return entities; projections to output types come with the use-case rework ([ADR 0007](0007-vertical-slices.md)).

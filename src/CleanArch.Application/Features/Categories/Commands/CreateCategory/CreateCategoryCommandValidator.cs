@@ -23,6 +23,6 @@ public class CreateCategoryCommandValidator : AbstractValidator<CreateCategoryCo
 
     private async Task<bool> CategoryNameAndDateUnique(CreateCategoryCommand e, CancellationToken token)
     {
-        return !(await _categoryRepository.IsCategoryName(e.Name));
+        return !await _categoryRepository.ExistsWithNameAsync(e.Name, token);
     }
 }

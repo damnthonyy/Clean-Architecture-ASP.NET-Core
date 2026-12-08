@@ -7,7 +7,8 @@ namespace CleanArch.Application.Features.Categories.Commands.CreateCategory;
 
 public class CreateCategoryCommandHandler(
     IMapper mapper,
-    ICategoryRepository categoryRepository)
+    ICategoryRepository categoryRepository,
+    IUnitOfWork unitOfWork)
     : ICommandHandler<CreateCategoryCommand, CreateCategoryCommandResponse>
 {
     public async Task<CreateCategoryCommandResponse> Handle(CreateCategoryCommand request,
@@ -16,7 +17,7 @@ public class CreateCategoryCommandHandler(
         var createCategoryCommandResponse = new CreateCategoryCommandResponse();
 
         var validator = new CreateCategoryCommandValidator(categoryRepository);
-        var validationResult = await validator.ValidateAsync(request);
+        var validationResult = await validator.ValidateAsync(request, cancellationToken);
 
         if (validationResult.Errors.Count > 0)
         {
@@ -30,7 +31,8 @@ public class CreateCategoryCommandHandler(
         if (createCategoryCommandResponse.Success)
         {
             var category = new Category() { Name = request.Name };
-            category = await categoryRepository.AddAsync(category);
+            categoryRepository.Add(category);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
             createCategoryCommandResponse.Category = mapper.Map<CreateCategoryDto>(category);
         }
 

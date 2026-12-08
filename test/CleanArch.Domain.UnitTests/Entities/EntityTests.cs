@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using CleanArch.Domain.Common;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Enum;
@@ -8,21 +7,19 @@ namespace CleanArch.Domain.UnitTests.Entities;
 public class EntityTests
 {
     [Fact]
-    public void Entities_AreAuditableAndKeyed()
+    public void Entities_AreAuditable()
     {
         Assert.IsAssignableFrom<AuditableEntity>(new Category());
-        Assert.IsAssignableFrom<IHasKey<Guid>>(new Category());
         Assert.IsAssignableFrom<AuditableEntity>(new Event());
-        Assert.IsAssignableFrom<IHasKey<Guid>>(new Event());
-        Assert.IsAssignableFrom<IHasKey<int>>(new AuditTrail());
     }
 
     [Fact]
-    public void BaseEntity_Id_IsMarkedAsKey()
+    public void BaseEntity_HasNoPersistenceAttribute()
     {
+        // Keys and column rules are declared in Persistence/Configurations (ADR 0010).
         var idProperty = typeof(BaseEntity<Guid>).GetProperty(nameof(BaseEntity<Guid>.Id))!;
 
-        Assert.NotEmpty(idProperty.GetCustomAttributes(typeof(KeyAttribute), false));
+        Assert.Empty(idProperty.GetCustomAttributes(inherit: true));
     }
 
     [Fact]
