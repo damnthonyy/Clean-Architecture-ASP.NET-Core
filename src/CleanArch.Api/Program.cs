@@ -55,7 +55,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // CORS
 builder.Services.AddCors(options =>
 {
-    // Content-Disposition is exposed so browser clients (CleanArch.App) can read the CSV export's file name.
+    // Content-Disposition is exposed so browser clients can read the CSV export's file name.
     options.AddPolicy("AllowedOrigins", policy => policy
         .WithOrigins(appSettings.CORS.AllowedOrigins)
         .AllowAnyMethod()
