@@ -361,3 +361,6 @@ docs/bg/*
 
 # Serilog file sink output
 Logs/
+
+# Local editor settings
+.vscode/
