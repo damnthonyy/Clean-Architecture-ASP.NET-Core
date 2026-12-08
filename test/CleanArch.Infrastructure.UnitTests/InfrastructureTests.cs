@@ -1,11 +1,12 @@
 using System.Text;
 using CleanArch.Application.Contracts.Identity;
-using CleanArch.Application.Contracts.Infrastructure;
+using CleanArch.Application.Contracts.Messaging;
+using CleanArch.Application.Contracts.Export;
 using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CleanArch.Domain.Services.Mail;
-using CleanArch.Infrastructure.FileExport;
+using CleanArch.Infrastructure.Export;
 using CleanArch.Infrastructure.Identity;
-using CleanArch.Infrastructure.Mail;
+using CleanArch.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -15,7 +16,7 @@ namespace CleanArch.Infrastructure.UnitTests;
 
 public class CsvExporterTests
 {
-    private static string[] ExportLines(List<EventExportDto> dtos) =>
+    private static string[] ExportLines(List<EventExportRow> dtos) =>
         Encoding.UTF8.GetString(new CsvExporter().ExportEventsToCsv(dtos))
             .TrimStart('﻿')
             .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);

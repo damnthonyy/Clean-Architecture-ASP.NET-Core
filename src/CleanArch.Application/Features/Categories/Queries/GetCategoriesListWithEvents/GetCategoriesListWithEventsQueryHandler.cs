@@ -1,5 +1,5 @@
 using MapsterMapper;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.CQRS;
 
 namespace CleanArch.Application.Features.Categories.Queries.GetCategoriesListWithEvents;

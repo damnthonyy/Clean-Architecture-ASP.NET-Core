@@ -1,9 +1,9 @@
 using System.Globalization;
-using CleanArch.Application.Contracts.Infrastructure;
+using CleanArch.Application.Contracts.Export;
 using CleanArch.Application.Features.Events.Queries.GetEventsExport;
 using CsvHelper;
 
-namespace CleanArch.Infrastructure.FileExport;
+namespace CleanArch.Infrastructure.Export;
 
 public class CsvExporter : ICsvExporter
 {
@@ -16,7 +16,7 @@ public class CsvExporter : ICsvExporter
         CsvRecordWriter.Register(columnPrefix => new EventExportRecordWriter(columnPrefix));
     }
 
-    public byte[] ExportEventsToCsv(List<EventExportDto> eventExportDtos)
+    public byte[] ExportEventsToCsv(List<EventExportRow> eventExportDtos)
     {
         using var memoryStream = new MemoryStream();
 
@@ -29,18 +29,18 @@ public class CsvExporter : ICsvExporter
         return memoryStream.ToArray();
     }
 
-    private sealed class EventExportRecordWriter(string columnPrefix) : CsvRecordWriter<EventExportDto>(columnPrefix)
+    private sealed class EventExportRecordWriter(string columnPrefix) : CsvRecordWriter<EventExportRow>(columnPrefix)
     {
         public override int FieldCount => 3;
 
         public override void WriteHeader(CsvWriter writer)
         {
-            WriteColumnName(writer, nameof(EventExportDto.EventId));
-            WriteColumnName(writer, nameof(EventExportDto.Name));
-            WriteColumnName(writer, nameof(EventExportDto.Date));
+            WriteColumnName(writer, nameof(EventExportRow.EventId));
+            WriteColumnName(writer, nameof(EventExportRow.Name));
+            WriteColumnName(writer, nameof(EventExportRow.Date));
         }
 
-        public override void Write(CsvWriter writer, EventExportDto record)
+        public override void Write(CsvWriter writer, EventExportRow record)
         {
             writer.WriteField(record.EventId);
             writer.WriteField(record.Name);

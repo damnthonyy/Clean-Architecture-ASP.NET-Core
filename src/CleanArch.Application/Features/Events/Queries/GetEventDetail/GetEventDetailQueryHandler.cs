@@ -1,5 +1,5 @@
 using MapsterMapper;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Exceptions;
 using CleanArch.Domain.Entities;
 using CleanArch.Application.CQRS;

@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using FluentValidation;
 
 namespace CleanArch.Application.Features.Categories.Commands.CreateCategory;

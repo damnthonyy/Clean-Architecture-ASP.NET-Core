@@ -1,6 +1,6 @@
 using CleanArch.Domain.Entities;
 
-namespace CleanArch.Application.Contracts.Persistence;
+namespace CleanArch.Application.Contracts.Data;
 
 /// <summary>
 /// Categories, as the use cases need them. Reads return detached entities. Entities returned by

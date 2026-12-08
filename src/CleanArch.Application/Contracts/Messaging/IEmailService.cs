@@ -1,6 +1,6 @@
 using CleanArch.Domain.Services.Mail;
 
-namespace CleanArch.Application.Contracts.Infrastructure;
+namespace CleanArch.Application.Contracts.Messaging;
 
 public interface IEmailService
 {

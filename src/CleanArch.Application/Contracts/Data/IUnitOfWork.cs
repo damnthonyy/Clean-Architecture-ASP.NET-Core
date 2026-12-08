@@ -1,4 +1,4 @@
-namespace CleanArch.Application.Contracts.Persistence;
+namespace CleanArch.Application.Contracts.Data;
 
 /// <summary>
 /// Saves every change made through the repositories during a use case, all at once or not at all.

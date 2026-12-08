@@ -1,5 +1,5 @@
 using CleanArch.Application.Contracts.Identity;
-using CleanArch.Application.Contracts.Infrastructure;
+using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.CQRS;
 using CleanArch.Application.Exceptions;
 using CleanArch.Domain.Common;

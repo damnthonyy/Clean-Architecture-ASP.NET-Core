@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Domain.Entities;
 using CleanArch.Persistence.Context;
 using Microsoft.EntityFrameworkCore;

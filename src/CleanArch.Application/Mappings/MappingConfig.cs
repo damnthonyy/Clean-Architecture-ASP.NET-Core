@@ -1,3 +1,4 @@
+using CleanArch.Application.Contracts.Export;
 using CleanArch.Application.Features.Categories.Commands.CreateCategory;
 using CleanArch.Application.Features.Categories.Queries.GetCategoriesList;
 using CleanArch.Application.Features.Categories.Queries.GetCategoriesListWithEvents;
@@ -24,7 +25,7 @@ public sealed class MappingConfig : IRegister
             .Map(dest => dest.EventId, src => src.Id);
         config.NewConfig<Event, CategoryEventDto>()
             .Map(dest => dest.EventId, src => src.Id);
-        config.NewConfig<Event, EventExportDto>()
+        config.NewConfig<Event, EventExportRow>()
             .Map(dest => dest.EventId, src => src.Id);
 
         // Categories

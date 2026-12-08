@@ -1,5 +1,5 @@
 using CleanArch.Application.Contracts.Identity;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Persistence.Context;
 using CleanArch.Persistence.Identity;
 using CleanArch.Persistence.Repositories;

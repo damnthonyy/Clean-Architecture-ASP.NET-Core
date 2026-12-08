@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Features.Categories.Queries.GetCategoriesListWithEvents;
 using CleanArch.Application.UnitTests.Common;
 using CleanArch.Domain.Entities;

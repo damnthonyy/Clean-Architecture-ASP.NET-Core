@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Infrastructure;
+using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Domain.Services.Mail;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
-namespace CleanArch.Infrastructure.Mail;
+namespace CleanArch.Infrastructure.Messaging;
 
 public class EmailService : IEmailService
 {

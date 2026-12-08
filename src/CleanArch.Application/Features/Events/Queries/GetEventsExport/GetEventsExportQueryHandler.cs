@@ -1,6 +1,6 @@
 using MapsterMapper;
-using CleanArch.Application.Contracts.Infrastructure;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Export;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Domain.Entities;
 using CleanArch.Application.CQRS;
 
@@ -14,7 +14,7 @@ public class GetEventsExportQueryHandler(
 {
     public async Task<EventExportFileVm> Handle(GetEventsExportQuery request, CancellationToken cancellationToken)
     {
-        var allEvents = mapper.Map<List<EventExportDto>>(await eventRepository.GetAllByDateAsync(cancellationToken));
+        var allEvents = mapper.Map<List<EventExportRow>>(await eventRepository.GetAllByDateAsync(cancellationToken));
 
         var fileData = csvExporter.ExportEventsToCsv(allEvents);
 

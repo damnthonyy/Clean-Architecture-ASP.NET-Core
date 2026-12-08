@@ -1,5 +1,5 @@
-using CleanArch.Application.Contracts.Infrastructure;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Export;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Exceptions;
 using CleanArch.Application.Features.Events.Queries.GetEventDetail;
 using CleanArch.Application.Features.Events.Queries.GetEventsExport;
@@ -93,11 +93,11 @@ public class GetEventsExportQueryHandlerTests
         // The repository sorts by date.
         repository.Setup(r => r.GetAllByDateAsync(It.IsAny<CancellationToken>())).ReturnsAsync([early, late]);
 
-        List<EventExportDto> exported = null;
+        List<EventExportRow> exported = null;
         var csvBytes = new byte[] { 1, 2, 3 };
         var exporter = new Mock<ICsvExporter>();
-        exporter.Setup(e => e.ExportEventsToCsv(It.IsAny<List<EventExportDto>>()))
-            .Callback<List<EventExportDto>>(dtos => exported = dtos)
+        exporter.Setup(e => e.ExportEventsToCsv(It.IsAny<List<EventExportRow>>()))
+            .Callback<List<EventExportRow>>(dtos => exported = dtos)
             .Returns(csvBytes);
 
         var handler = new GetEventsExportQueryHandler(MapperFactory.Create(), repository.Object, exporter.Object);

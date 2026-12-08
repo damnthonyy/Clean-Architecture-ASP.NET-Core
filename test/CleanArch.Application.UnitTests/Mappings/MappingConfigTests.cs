@@ -1,3 +1,4 @@
+using CleanArch.Application.Contracts.Export;
 using CleanArch.Application.Features.Categories.Commands.CreateCategory;
 using CleanArch.Application.Features.Categories.Queries.GetCategoriesList;
 using CleanArch.Application.Features.Events.Commands.CreateEvent;
@@ -50,9 +51,9 @@ public class MappingConfigTests
     }
 
     [Fact]
-    public void Event_To_EventExportDto_MapsIdToEventId()
+    public void Event_To_EventExportRow_MapsIdToEventId()
     {
-        Assert.Equal(_event.Id, _mapper.Map<EventExportDto>(_event).EventId);
+        Assert.Equal(_event.Id, _mapper.Map<EventExportRow>(_event).EventId);
     }
 
     [Fact]

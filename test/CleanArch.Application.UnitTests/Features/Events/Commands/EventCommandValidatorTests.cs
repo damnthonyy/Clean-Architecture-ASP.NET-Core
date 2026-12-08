@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Features.Events.Commands.CreateEvent;
 using CleanArch.Application.Features.Events.Commands.UpdateEvent;
 using Moq;

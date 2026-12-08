@@ -1,4 +1,4 @@
-﻿using CleanArch.Application.Contracts.Persistence;
+﻿using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Features.Categories.Commands.CreateCategory;
 using CleanArch.Application.UnitTests.Common;
 using CleanArch.Common.UnitTests.Mocks;

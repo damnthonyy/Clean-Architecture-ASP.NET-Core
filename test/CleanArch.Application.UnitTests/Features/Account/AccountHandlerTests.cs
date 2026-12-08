@@ -1,5 +1,5 @@
 using CleanArch.Application.Contracts.Identity;
-using CleanArch.Application.Contracts.Infrastructure;
+using CleanArch.Application.Contracts.Messaging;
 using CleanArch.Application.Exceptions;
 using CleanArch.Application.Features.Account.Commands.Authenticate;
 using CleanArch.Application.Features.Account.Commands.ConfirmEmail;

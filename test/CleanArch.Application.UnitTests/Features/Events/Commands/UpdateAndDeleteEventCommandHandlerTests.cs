@@ -1,4 +1,4 @@
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Exceptions;
 using CleanArch.Application.Features.Events.Commands.DeleteEvent;
 using CleanArch.Application.Features.Events.Commands.UpdateEvent;

@@ -1,5 +1,5 @@
-using CleanArch.Application.Contracts.Infrastructure;
-using CleanArch.Application.Contracts.Persistence;
+using CleanArch.Application.Contracts.Messaging;
+using CleanArch.Application.Contracts.Data;
 using CleanArch.Application.Exceptions;
 using CleanArch.Application.Features.Events.Commands.CreateEvent;
 using CleanArch.Application.Settings;

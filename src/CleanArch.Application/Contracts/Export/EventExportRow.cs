@@ -1,6 +1,6 @@
-namespace CleanArch.Application.Features.Events.Queries.GetEventsExport;
+namespace CleanArch.Application.Contracts.Export;
 
-public class EventExportDto
+public class EventExportRow
 {
     public Guid EventId { get; set; }
     public string Name { get; set; }
