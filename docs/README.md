@@ -88,7 +88,7 @@ CI/CD and tooling
 - Azure deployment script (`deploy/`)
 - Central package management (`Directory.Packages.props`) with NuGet vulnerability audit
 - SDK pinned in `global.json`; `dotnet-ef` as a local tool
-- Conventional commits; documentation served with Docsify
+- Conventional commits
 
 ## Architecture
 
