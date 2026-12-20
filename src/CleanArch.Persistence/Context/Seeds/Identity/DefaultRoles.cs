@@ -1,7 +1,7 @@
-using CleanArch.Domain.Enum;
+using CleanArch.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 
-namespace CleanArch.Persistence.Context.Seeds;
+namespace CleanArch.Persistence.Context.Seeds.Identity;
 
 public static class DefaultRoles
 {
@@ -11,31 +11,31 @@ public static class DefaultRoles
             {
                 new IdentityRole
                 {
-                    Id = Constants.SuperAdmin,
+                    Id = SeedIds.SuperAdminRole,
                     Name = Roles.SuperAdmin.ToString(),
                     NormalizedName = Roles.SuperAdmin.ToString().ToUpperInvariant(),
-                    ConcurrencyStamp = Constants.SuperAdmin
+                    ConcurrencyStamp = SeedIds.SuperAdminRole
                 },
                 new IdentityRole
                 {
-                    Id = Constants.Admin,
+                    Id = SeedIds.AdminRole,
                     Name = Roles.Admin.ToString(),
                     NormalizedName = Roles.Admin.ToString().ToUpperInvariant(),
-                    ConcurrencyStamp = Constants.Admin
+                    ConcurrencyStamp = SeedIds.AdminRole
                 },
                 new IdentityRole
                 {
-                    Id = Constants.Moderator,
+                    Id = SeedIds.ModeratorRole,
                     Name = Roles.Moderator.ToString(),
                     NormalizedName = Roles.Moderator.ToString().ToUpperInvariant(),
-                    ConcurrencyStamp = Constants.Moderator
+                    ConcurrencyStamp = SeedIds.ModeratorRole
                 },
                 new IdentityRole
                 {
-                    Id = Constants.Basic,
+                    Id = SeedIds.BasicRole,
                     Name = Roles.Basic.ToString(),
                     NormalizedName = Roles.Basic.ToString().ToUpperInvariant(),
-                    ConcurrencyStamp = Constants.Basic
+                    ConcurrencyStamp = SeedIds.BasicRole
                 }
             };
     }

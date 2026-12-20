@@ -1,13 +1,12 @@
-using System.Security.Claims;
+using Microsoft.Extensions.Logging;
+using Microsoft.FeatureManagement;
 using System.Text;
-using CleanArch.Application.Contracts.Infrastructure;
-using CleanArch.Application.Features.Events.Queries.GetEventsExport;
-using CleanArch.Domain.Services.Mail;
-using CleanArch.Infrastructure.FileExport;
+using CleanArch.Application.Contracts.Identity;
+using CleanArch.Application.Contracts.Messaging;
+using CleanArch.Application.Contracts.Export;
+using CleanArch.Infrastructure.Export;
 using CleanArch.Infrastructure.Identity;
-using CleanArch.Infrastructure.Mail;
-using CleanArch.Infrastructure.OS;
-using Microsoft.AspNetCore.Http;
+using CleanArch.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -17,8 +16,8 @@ namespace CleanArch.Infrastructure.UnitTests;
 
 public class CsvExporterTests
 {
-    private static string[] ExportLines(List<EventExportDto> dtos) =>
-        Encoding.UTF8.GetString(new CsvExporter().ExportEventsToCsv(dtos))
+    private static string[] ExportLines(List<EventExportRow> rows) =>
+        Encoding.UTF8.GetString(new CsvExporter().ExportEventsToCsv(rows))
             .TrimStart('﻿')
             .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
 
@@ -27,7 +26,7 @@ public class CsvExporterTests
     {
         var id = Guid.NewGuid();
 
-        var lines = ExportLines([new() { EventId = id, Name = "Rock night", Date = new DateTime(2027, 6, 1, 18, 30, 0) }]);
+        var lines = ExportLines([new(id, "Rock night", new DateTime(2027, 6, 1, 18, 30, 0))]);
 
         Assert.Equal(2, lines.Length);
         Assert.Equal("EventId,Name,Date", lines[0]);
@@ -38,7 +37,7 @@ public class CsvExporterTests
     [Fact]
     public void ExportEventsToCsv_QuotesFieldsContainingSeparators()
     {
-        var lines = ExportLines([new() { EventId = Guid.NewGuid(), Name = "Rock, Pop", Date = DateTime.Today }]);
+        var lines = ExportLines([new(Guid.NewGuid(), "Rock, Pop", DateTime.Today)]);
 
         Assert.Contains("\"Rock, Pop\"", lines[1]);
     }
@@ -52,76 +51,6 @@ public class CsvExporterTests
     }
 }
 
-public class LoggedInUserServiceTests
-{
-    private static LoggedInUserService Create(HttpContext context)
-    {
-        var accessor = new Mock<IHttpContextAccessor>();
-        accessor.SetupGet(a => a.HttpContext).Returns(context);
-        return new LoggedInUserService(accessor.Object);
-    }
-
-    private static HttpContext ContextWith(params Claim[] claims) => new DefaultHttpContext
-    {
-        User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: claims.Length > 0 ? "Bearer" : null))
-    };
-
-    [Fact]
-    public void NoHttpContext_IsAnonymous()
-    {
-        var service = Create(null);
-
-        Assert.False(service.IsAuthenticated);
-        Assert.Null(service.UserId);
-        Assert.Null(service.Claims);
-        Assert.Null(service.GetUserId());
-    }
-
-    [Fact]
-    public void AuthenticatedUser_ExposesNameIdentifierAndClaims()
-    {
-        var service = Create(ContextWith(new Claim(ClaimTypes.NameIdentifier, "user-1"), new Claim("email", "a@b.c")));
-
-        Assert.True(service.IsAuthenticated);
-        Assert.Equal("user-1", service.UserId);
-        Assert.Equal("user-1", service.GetUserId());
-        Assert.Contains(new KeyValuePair<string, string>("email", "a@b.c"), service.Claims);
-    }
-
-    [Fact]
-    public void SubClaim_IsUsedWhenNameIdentifierMissing()
-    {
-        var service = Create(ContextWith(new Claim("sub", "superadmin")));
-
-        Assert.Equal("superadmin", service.UserId);
-    }
-
-    [Fact]
-    public void UnauthenticatedPrincipal_IsNotAuthenticated()
-    {
-        var service = Create(ContextWith());
-
-        Assert.False(service.IsAuthenticated);
-        Assert.Null(service.UserId);
-    }
-}
-
-public class DateTimeProviderTests
-{
-    [Fact]
-    public void ReturnsCurrentTimes_InTheRightKind()
-    {
-        var provider = new DateTimeProvider();
-        var tolerance = TimeSpan.FromSeconds(5);
-
-        Assert.Equal(DateTime.Now, provider.Now, tolerance);
-        Assert.Equal(DateTime.UtcNow, provider.UtcNow, tolerance);
-        Assert.Equal(DateTimeKind.Utc, provider.UtcNow.Kind);
-        Assert.Equal(DateTimeOffset.Now, provider.OffsetNow, tolerance);
-        Assert.Equal(TimeSpan.Zero, provider.OffsetUtcNow.Offset);
-    }
-}
-
 public class InfrastructureServiceRegistrationTests
 {
     [Fact]
@@ -132,12 +61,14 @@ public class InfrastructureServiceRegistrationTests
             {
                 ["MailSettings:Mail"] = "noreply@example.com",
                 ["MailSettings:Host"] = "smtp.example.com",
-                ["MailSettings:Port"] = "2525"
+                ["MailSettings:Port"] = "2525",
+                ["JwtSettings:Issuer"] = "issuer"
             })
             .Build();
 
         using var provider = new ServiceCollection()
             .AddLogging()
+            .AddSingleton<IConfiguration>(configuration)
             .AddInfrastructureServices(configuration)
             .BuildServiceProvider();
 
@@ -147,5 +78,57 @@ public class InfrastructureServiceRegistrationTests
         Assert.Equal("noreply@example.com", mail.Mail);
         Assert.Equal("smtp.example.com", mail.Host);
         Assert.Equal(2525, mail.Port);
+        Assert.IsType<JwtAccessTokenIssuer>(provider.GetService<IAccessTokenIssuer>());
+        Assert.Equal("issuer", provider.GetRequiredService<IOptions<JwtSettings>>().Value.Issuer);
+    }
+
+    private static ServiceProvider Build(Dictionary<string, string> settings)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IConfiguration>(configuration)
+            .AddInfrastructureServices(configuration)
+            .BuildServiceProvider();
+    }
+
+    [Fact]
+    public void WithEmailEnabled_IncompleteMailSettings_FailAtStartup()
+    {
+        using var provider = Build(new() { ["FeatureManagement:EnableEmailService"] = "true", ["MailSettings:Host"] = "smtp.example.com" });
+
+        var error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Contains("MailSettings", error.Message);
+    }
+
+    [Fact]
+    public void WithEmailDisabled_MailSettingsAreNotRequired()
+    {
+        using var provider = Build(new() { ["FeatureManagement:EnableEmailService"] = "false" });
+
+        provider.GetRequiredService<IStartupValidator>().Validate();
+    }
+}
+
+public class EmailServiceTests
+{
+    [Fact]
+    public async Task WithEmailDisabled_TheEmailIsLogged_NotSent()
+    {
+        var features = new Mock<IFeatureManager>();
+        features.Setup(f => f.IsEnabledAsync(FeatureFlags.EnableEmailService)).ReturnsAsync(false);
+        var logger = new Mock<ILogger<EmailService>>();
+        // No SMTP server behind these settings: sending would throw.
+        var service = new EmailService(Options.Create(new MailSettings { Host = "invalid.invalid", Port = 1 }), features.Object, logger.Object);
+
+        await service.SendEmailAsync(new MailRequest { ToEmail = "jane@example.com", Subject = "Hi", Body = "link https://x/confirm" });
+
+        logger.Verify(l => l.Log(
+            LogLevel.Warning,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("https://x/confirm")),
+            null,
+            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
 }

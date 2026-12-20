@@ -1,5 +1,6 @@
-using CleanArch.Domain.Entities;
-using CleanArch.Domain.Enum;
+using CleanArch.Persistence.Auditing;
+using CleanArch.Persistence.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CleanArch.Persistence.Context;
@@ -9,19 +10,30 @@ public class AuditableContext(DbContextOptions options) : IdentityContext(option
     public DbSet<AuditTrail> AuditTrails { get; set; }
 
     /// <summary>
-    /// Saves changes and writes <see cref="AuditTrail"/> rows attributed to <paramref name="userId"/>.
+    /// Columns whose values never reach the audit trail (ADR 0015): a hash or a token copied there in clear
+    /// would be readable by anyone who can read the audit. A change is still recorded, without its values.
+    /// </summary>
+    private static readonly HashSet<(Type Entity, string Column)> SensitiveColumns =
+    [
+        (typeof(ApplicationUser), nameof(ApplicationUser.PasswordHash)),
+        (typeof(ApplicationUser), nameof(ApplicationUser.SecurityStamp)),
+        (typeof(IdentityUserToken<string>), nameof(IdentityUserToken<string>.Value)),
+    ];
+
+    /// <summary>
+    /// Saves changes and writes <see cref="AuditTrail"/> rows attributed to <paramref name="userId"/>, dated <paramref name="utcNow"/>.
     /// Deliberately not an overload of SaveChangesAsync: a parameterless <c>SaveChangesAsync()</c> call
     /// used to bind to it and bypass the audit-column stamping in ApplicationDbContext.
     /// </summary>
-    protected async Task<int> SaveChangesWithAuditAsync(string userId, CancellationToken cancellationToken = default)
+    protected async Task<int> SaveChangesWithAuditAsync(string userId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
-        var auditEntries = OnBeforeSaveChanges(userId);
+        var auditEntries = OnBeforeSaveChanges(userId, utcNow);
         var result = await base.SaveChangesAsync(cancellationToken);
-        await OnAfterSaveChanges(auditEntries, cancellationToken);
+        await OnAfterSaveChanges(auditEntries, utcNow, cancellationToken);
         return result;
     }
 
-    private List<AuditEntry> OnBeforeSaveChanges(string userId)
+    private List<AuditEntry> OnBeforeSaveChanges(string userId, DateTime utcNow)
     {
         ChangeTracker.DetectChanges();
         var auditEntries = new List<AuditEntry>();
@@ -46,6 +58,16 @@ public class AuditableContext(DbContextOptions options) : IdentityContext(option
                 if (property.Metadata.IsPrimaryKey())
                 {
                     auditEntry.KeyValues[propertyName] = property.CurrentValue;
+                    continue;
+                }
+
+                if (SensitiveColumns.Contains((entry.Entity.GetType(), propertyName)))
+                {
+                    if (entry.State == EntityState.Modified && property.IsModified)
+                    {
+                        auditEntry.ChangedColumns.Add(propertyName);
+                        auditEntry.AuditType = AuditType.Update;
+                    }
                     continue;
                 }
 
@@ -75,12 +97,12 @@ public class AuditableContext(DbContextOptions options) : IdentityContext(option
         }
         foreach (var auditEntry in auditEntries.Where(e => !e.HasTemporaryProperties))
         {
-            AuditTrails.Add(auditEntry.ToAudit());
+            AuditTrails.Add(auditEntry.ToAudit(utcNow));
         }
         return auditEntries.Where(e => e.HasTemporaryProperties).ToList();
     }
 
-    private Task OnAfterSaveChanges(List<AuditEntry> auditEntries, CancellationToken cancellationToken)
+    private Task OnAfterSaveChanges(List<AuditEntry> auditEntries, DateTime utcNow, CancellationToken cancellationToken)
     {
         if (auditEntries == null || auditEntries.Count == 0)
             return Task.CompletedTask;
@@ -98,7 +120,7 @@ public class AuditableContext(DbContextOptions options) : IdentityContext(option
                     auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
                 }
             }
-            AuditTrails.Add(auditEntry.ToAudit());
+            AuditTrails.Add(auditEntry.ToAudit(utcNow));
         }
         // Persist only the completed audit rows; don't audit the audit rows themselves.
         return base.SaveChangesAsync(cancellationToken);

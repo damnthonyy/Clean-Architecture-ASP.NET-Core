@@ -1,4 +1,4 @@
-using CleanArch.Domain.Entities;
+using CleanArch.Persistence.Identity;
 using CleanArch.Persistence.Context.Seeds.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;

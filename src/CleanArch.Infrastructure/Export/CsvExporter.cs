@@ -1,0 +1,49 @@
+using System.Globalization;
+using CleanArch.Application.Contracts.Export;
+using CsvHelper;
+
+namespace CleanArch.Infrastructure.Export;
+
+public class CsvExporter : ICsvExporter
+{
+    private static readonly CsvWriterOptions Options = new() { FormatProvider = CultureInfo.InvariantCulture };
+
+    static CsvExporter()
+    {
+        // CsvHelper 34+ writes records through a CsvRecordWriter instead of reflection. Registering
+        // a hand-written one here keeps CSV concerns in Infrastructure (no [CsvRecord] on the Application type).
+        CsvRecordWriter.Register(columnPrefix => new EventExportRecordWriter(columnPrefix));
+    }
+
+    public byte[] ExportEventsToCsv(IReadOnlyList<EventExportRow> rows)
+    {
+        using var memoryStream = new MemoryStream();
+
+        // Dispose the writer (flushing it) before reading the buffer; keep the stream open for ToArray.
+        using (var csvWriter = CsvWriter.Create(memoryStream, Options, leaveOpen: true))
+        {
+            csvWriter.WriteRecords(rows);
+        }
+
+        return memoryStream.ToArray();
+    }
+
+    private sealed class EventExportRecordWriter(string columnPrefix) : CsvRecordWriter<EventExportRow>(columnPrefix)
+    {
+        public override int FieldCount => 3;
+
+        public override void WriteHeader(CsvWriter writer)
+        {
+            WriteColumnName(writer, nameof(EventExportRow.EventId));
+            WriteColumnName(writer, nameof(EventExportRow.Name));
+            WriteColumnName(writer, nameof(EventExportRow.Date));
+        }
+
+        public override void Write(CsvWriter writer, EventExportRow record)
+        {
+            writer.WriteField(record.EventId);
+            writer.WriteField(record.Name);
+            writer.WriteField(record.Date);
+        }
+    }
+}

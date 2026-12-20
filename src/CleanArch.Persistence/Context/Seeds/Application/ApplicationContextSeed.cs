@@ -11,6 +11,10 @@ public static class ApplicationContextSeed
     private static readonly Guid musicalGuid = new("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602");
     private static readonly Guid conferenceGuid = new("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e603");
 
+    // When the seed events were scheduled. Fixed, so the seed never depends on the real clock:
+    // the events stay valid seed data after their date has passed.
+    private static readonly DateTime scheduledOn = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     public static void ApplicationSeed(this ModelBuilder modelBuilder)
     {
         CreateCategory(modelBuilder);
@@ -42,41 +46,13 @@ public static class ApplicationContextSeed
     {
         return new List<Event>()
             {
-                new Event
-                {
-                    Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e701"),
-                    Name = "Guitar hits 2020",
-                    Date = new DateTime(2027, 3, 15, 0, 0, 0, DateTimeKind.Utc),
-                    Description = "Guitar music concert 2020",
-                    CategoryId = musicalGuid
-                },
+                new Event("Guitar hits 2020", "Guitar music concert 2020", new DateTime(2027, 3, 15, 0, 0, 0, DateTimeKind.Utc), musicalGuid, scheduledOn) { Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e701") },
 
-                new Event
-                {
-                    Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e702"),
-                    Name = "Guitar hits 2021",
-                    Date = new DateTime(2027, 3, 15, 0, 0, 0, DateTimeKind.Utc),
-                    Description = "Guitar music concert 2021",
-                    CategoryId = musicalGuid
-                },
+                new Event("Guitar hits 2021", "Guitar music concert 2021", new DateTime(2027, 3, 15, 0, 0, 0, DateTimeKind.Utc), musicalGuid, scheduledOn) { Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e702") },
 
-                new Event
-                {
-                    Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e703"),
-                    Name = "Event 2020",
-                    Date = new DateTime(2027, 9, 15, 0, 0, 0, DateTimeKind.Utc),
-                    Description = "The tech conference in c#",
-                    CategoryId = conferenceGuid
-                },
+                new Event("Event 2020", "The tech conference in c#", new DateTime(2027, 9, 15, 0, 0, 0, DateTimeKind.Utc), conferenceGuid, scheduledOn) { Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e703") },
 
-                new Event
-                {
-                    Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e704"),
-                    Name = "Event 2021",
-                    Date = new DateTime(2027, 7, 15, 0, 0, 0, DateTimeKind.Utc),
-                    Description = "The tech conference in .net core",
-                    CategoryId = conferenceGuid
-                },
+                new Event("Event 2021", "The tech conference in .net core", new DateTime(2027, 7, 15, 0, 0, 0, DateTimeKind.Utc), conferenceGuid, scheduledOn) { Id = new Guid("e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e704") },
             };
     }
 
