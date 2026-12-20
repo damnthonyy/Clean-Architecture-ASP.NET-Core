@@ -20,10 +20,11 @@ namespace CleanArch.Persistence.UnitTests.Identity;
 /// </summary>
 public sealed class AccountStoreTests : IDisposable
 {
-    private const string SeededEmail = "superadmin@gmail.com";
+    private const string SeededEmail = DemoAccounts.SuperAdminEmail;
     private const string SeededPassword = "Password@123";
 
     private readonly ServiceProvider _provider;
+    private readonly TestUser _currentUser = new();
 
     public AccountStoreTests()
     {
@@ -34,7 +35,7 @@ public sealed class AccountStoreTests : IDisposable
         var databaseName = $"accounts-{Guid.NewGuid()}";
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<ICurrentUser, NoUser>();
+        services.AddSingleton<ICurrentUser>(_currentUser);
         services.AddPersistenceServices(configuration);
         // Swap SQL Server for the in-memory provider.
         services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
@@ -44,6 +45,7 @@ public sealed class AccountStoreTests : IDisposable
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();
+        DemoAccounts.SeedAsync(scope.ServiceProvider, SeededPassword).GetAwaiter().GetResult();
     }
 
     public void Dispose() => _provider.Dispose();
@@ -219,9 +221,52 @@ public sealed class AccountStoreTests : IDisposable
         Assert.False(await InScope(s => s.ResetPasswordAsync(SeededEmail, "invalid", "NewPassword@456")));
     }
 
-    private sealed class NoUser : ICurrentUser
+    [Fact]
+    public async Task DemoAccounts_AreCreatedOnce_WithTheirRoles()
     {
-        public bool IsAuthenticated => false;
-        public string UserId => null;
+        using (var scope = _provider.CreateScope())
+        {
+            // A second run, like a second start of the API, changes nothing.
+            await DemoAccounts.SeedAsync(scope.ServiceProvider, SeededPassword);
+        }
+
+        var basic = await InScope(s => s.CheckPasswordAsync(DemoAccounts.BasicEmail, SeededPassword));
+        using var check = _provider.CreateScope();
+        Assert.Equal(2, await check.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users.CountAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(["Basic"], basic.Roles);
+    }
+
+    [Fact]
+    public async Task AuditTrail_NeverHoldsPasswordHashesOrSecurityStamps()
+    {
+        var (userId, account, _) = await CreateAccountAsync();
+        // Changes are audited when someone is signed in, an administrator for instance.
+        _currentUser.UserId = SeedIds.SuperAdminUser;
+        var code = await InScope(s => s.GeneratePasswordResetCodeAsync(account.Email));
+        Assert.True(await InScope(s => s.ResetPasswordAsync(account.Email, code, "NewPassword@456")));
+        var user = await FindUserAsync(userId);
+
+        using var scope = _provider.CreateScope();
+        var audits = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditTrails
+            .Where(a => a.TableName == nameof(ApplicationUser))
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotEmpty(audits);
+        Assert.All(audits, audit =>
+        {
+            var values = audit.OldValues + audit.NewValues;
+            Assert.DoesNotContain(user.PasswordHash, values ?? string.Empty);
+            Assert.DoesNotContain(user.SecurityStamp, values ?? string.Empty);
+            Assert.DoesNotContain("\"PasswordHash\"", values ?? string.Empty);
+        });
+        // The change itself is still recorded.
+        Assert.Contains(audits, audit => audit.AffectedColumns?.Contains("PasswordHash") == true);
+    }
+
+    /// <summary>Anonymous by default, like registration; a test can sign someone in.</summary>
+    private sealed class TestUser : ICurrentUser
+    {
+        public bool IsAuthenticated => UserId is not null;
+        public string UserId { get; set; }
     }
 }

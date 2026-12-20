@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.FeatureManagement;
 using System.Text;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
@@ -66,6 +68,7 @@ public class InfrastructureServiceRegistrationTests
 
         using var provider = new ServiceCollection()
             .AddLogging()
+            .AddSingleton<IConfiguration>(configuration)
             .AddInfrastructureServices(configuration)
             .BuildServiceProvider();
 
@@ -77,5 +80,55 @@ public class InfrastructureServiceRegistrationTests
         Assert.Equal(2525, mail.Port);
         Assert.IsType<JwtAccessTokenIssuer>(provider.GetService<IAccessTokenIssuer>());
         Assert.Equal("issuer", provider.GetRequiredService<IOptions<JwtSettings>>().Value.Issuer);
+    }
+
+    private static ServiceProvider Build(Dictionary<string, string> settings)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IConfiguration>(configuration)
+            .AddInfrastructureServices(configuration)
+            .BuildServiceProvider();
+    }
+
+    [Fact]
+    public void WithEmailEnabled_IncompleteMailSettings_FailAtStartup()
+    {
+        using var provider = Build(new() { ["FeatureManagement:EnableEmailService"] = "true", ["MailSettings:Host"] = "smtp.example.com" });
+
+        var error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Contains("MailSettings", error.Message);
+    }
+
+    [Fact]
+    public void WithEmailDisabled_MailSettingsAreNotRequired()
+    {
+        using var provider = Build(new() { ["FeatureManagement:EnableEmailService"] = "false" });
+
+        provider.GetRequiredService<IStartupValidator>().Validate();
+    }
+}
+
+public class EmailServiceTests
+{
+    [Fact]
+    public async Task WithEmailDisabled_TheEmailIsLogged_NotSent()
+    {
+        var features = new Mock<IFeatureManager>();
+        features.Setup(f => f.IsEnabledAsync(FeatureFlags.EnableEmailService)).ReturnsAsync(false);
+        var logger = new Mock<ILogger<EmailService>>();
+        // No SMTP server behind these settings: sending would throw.
+        var service = new EmailService(Options.Create(new MailSettings { Host = "invalid.invalid", Port = 1 }), features.Object, logger.Object);
+
+        await service.SendEmailAsync(new MailRequest { ToEmail = "jane@example.com", Subject = "Hi", Body = "link https://x/confirm" });
+
+        logger.Verify(l => l.Log(
+            LogLevel.Warning,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("https://x/confirm")),
+            null,
+            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
 }

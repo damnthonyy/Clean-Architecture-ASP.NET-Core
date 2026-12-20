@@ -1,11 +1,8 @@
-using CleanArch.Application.Settings;
 using CleanArch.Domain.Enums;
 using CleanArch.Application.Common;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Application.Contracts.Messaging;
 using FluentValidation;
-using Microsoft.Extensions.Logging;
-using Microsoft.FeatureManagement;
 
 namespace CleanArch.Application.UseCases.Account.Register;
 
@@ -13,9 +10,7 @@ public class RegisterHandler(
     IValidator<RegisterCommand> validator,
     IAccountStore accounts,
     IAccountLinks links,
-    IEmailService emailService,
-    IFeatureManager featureManager,
-    ILogger<RegisterHandler> logger)
+    IEmailService emailService)
 {
     // One message for both cases, so the response does not say which of the two is taken.
     public const string AlreadyInUse = "The user name or email address is already in use.";
@@ -47,22 +42,13 @@ public class RegisterHandler(
         var code = await accounts.GenerateEmailConfirmationCodeAsync(creation.UserId);
         var confirmationLink = links.EmailConfirmation(creation.UserId, code);
 
-        if (await featureManager.IsEnabledAsync(FeatureFlags.EnableEmailService))
+        // Never returned to the caller: that would let anyone confirm someone else's address.
+        await emailService.SendEmailAsync(new MailRequest
         {
-            await emailService.SendEmailAsync(new MailRequest
-            {
-                ToEmail = command.Email,
-                Subject = "Confirm Registration",
-                Body = $"Please confirm your account by visiting this URL {confirmationLink}"
-            });
-        }
-        else
-        {
-            // Without email, the link is only in the logs, for local development.
-            // It is never returned to the caller: that would let anyone confirm someone else's address.
-            logger.LogWarning("Email sending is disabled. Confirmation link for user {UserId}: {ConfirmationLink}",
-                creation.UserId, confirmationLink);
-        }
+            ToEmail = command.Email,
+            Subject = "Confirm Registration",
+            Body = $"Please confirm your account by visiting this URL {confirmationLink}"
+        });
 
         return creation.UserId;
     }

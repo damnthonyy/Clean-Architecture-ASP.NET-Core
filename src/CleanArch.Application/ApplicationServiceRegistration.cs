@@ -19,7 +19,6 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.FeatureManagement;
 
 namespace CleanArch.Application;
 
@@ -28,9 +27,6 @@ public static class ApplicationServiceRegistration
     public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-
-        // Feature flags, read from the FeatureManagement configuration section (EnableEmailService).
-        services.AddFeatureManagement();
 
         services.Configure<NotificationSettings>(configuration.GetSection(NotificationSettings.SectionName));
 

@@ -21,12 +21,12 @@ public class SeedDataTests : RepositoryTestBase
     }
 
     [Fact]
-    public async Task Model_SeedsApplicationAndIdentityData()
+    public async Task Model_SeedsReferenceData_ButNoAccount()
     {
         Assert.Equal(3, await DbContext.Categories.CountAsync(Ct));
         Assert.Equal(4, await DbContext.Events.CountAsync(Ct));
         Assert.Equal(4, await DbContext.Set<IdentityRole>().CountAsync(Ct));
-        Assert.Equal(2, await DbContext.Users.CountAsync(Ct));
+        Assert.Equal(0, await DbContext.Users.CountAsync(Ct));
     }
 
     [Fact]
@@ -37,13 +37,6 @@ public class SeedDataTests : RepositoryTestBase
         Assert.Equal("BASIC", basic.NormalizedName);
     }
 
-    [Fact]
-    public async Task SeededUsers_HaveSecurityStamp()
-    {
-        var users = await DbContext.Users.ToListAsync(Ct);
-
-        Assert.All(users, u => Assert.False(string.IsNullOrEmpty(u.SecurityStamp)));
-    }
 }
 
 public class UnitOfWorkTests : RepositoryTestBase

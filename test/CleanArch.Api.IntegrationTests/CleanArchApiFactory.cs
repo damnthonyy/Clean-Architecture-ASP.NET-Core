@@ -25,11 +25,11 @@ namespace CleanArch.Api.IntegrationTests;
 /// </summary>
 public sealed class CleanArchApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    // Seeded by IdentityContext (see DefaultUser).
-    public const string SeededEmail = "superadmin@gmail.com";
+    // Demo accounts, created at startup in Development (DemoAccounts, password from appsettings.Development.json).
+    public const string SeededEmail = "superadmin@example.com";
     public const string SeededPassword = "Password@123";
     // Seeded with the Basic role only: may read, may not write.
-    public const string SeededBasicEmail = "basicuser@gmail.com";
+    public const string SeededBasicEmail = "basicuser@example.com";
     public const string AdminEmail = "admin@example.com";
 
     private readonly MsSqlContainer _sqlServer =
@@ -58,7 +58,6 @@ public sealed class CleanArchApiFactory : WebApplicationFactory<Program>, IAsync
         // builds its service collection, not only after the host is built.
         builder.UseSetting("ConnectionStrings:CleanArchConnectionString", _connectionString);
         builder.UseSetting("ConnectionStrings:CleanArchIdentityConnectionString", _connectionString);
-        builder.UseSetting("FeatureManagement:EnableEmailService", "true");
         builder.UseSetting("Notifications:AdminEmail", AdminEmail);
         builder.UseEnvironment("Development");
         builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailService>(Inbox)));

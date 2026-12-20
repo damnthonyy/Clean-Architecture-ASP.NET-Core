@@ -1,17 +1,32 @@
 using CleanArch.Application.Contracts.Messaging;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using MimeKit;
 
 namespace CleanArch.Infrastructure.Messaging;
 
-public class EmailService(IOptions<MailSettings> mailSettings) : IEmailService
+/// <summary>
+/// Sends emails over SMTP. The <see cref="FeatureFlags.EnableEmailService"/> flag is checked here and
+/// nowhere else (ADR 0015): use cases always "send", and this decides whether the email really leaves.
+/// </summary>
+public class EmailService(IOptions<MailSettings> mailSettings, IFeatureManager featureManager, ILogger<EmailService> logger)
+    : IEmailService
 {
     private readonly MailSettings _mailSettings = mailSettings.Value;
 
     public async Task SendEmailAsync(MailRequest mailRequest)
     {
+        if (!await featureManager.IsEnabledAsync(FeatureFlags.EnableEmailService))
+        {
+            // Local development only: the body may hold a confirmation link or a reset code.
+            logger.LogWarning("Email sending is disabled. Email to {ToEmail}, subject {Subject}: {Body}",
+                mailRequest.ToEmail, mailRequest.Subject, mailRequest.Body);
+            return;
+        }
+
         var email = new MimeMessage();
         email.Sender = MailboxAddress.Parse(_mailSettings.Mail);
         email.To.Add(MailboxAddress.Parse(mailRequest.ToEmail));

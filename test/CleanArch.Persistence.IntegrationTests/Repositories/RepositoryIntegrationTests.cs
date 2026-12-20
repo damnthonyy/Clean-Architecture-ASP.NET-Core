@@ -17,12 +17,13 @@ public class MigrationTests(SqlServerContainer sqlServer) : DatabaseTestBase(sql
     }
 
     [Fact]
-    public async Task Migrations_SeedApplicationAndIdentityData()
+    public async Task Migrations_SeedReferenceData_ButNoAccount()
     {
         Assert.Equal(3, await DbContext.Categories.CountAsync(CancellationToken));
         Assert.Equal(4, await DbContext.Events.CountAsync(CancellationToken));
         Assert.Equal(4, await DbContext.Set<IdentityRole>().CountAsync(CancellationToken));
-        Assert.Equal(2, await DbContext.Users.CountAsync(CancellationToken));
+        // Accounts are never created by migrations, so a deployed database has no known password (ADR 0015).
+        Assert.Equal(0, await DbContext.Users.CountAsync(CancellationToken));
     }
 }
 

@@ -6,8 +6,6 @@ using CleanArch.Application.UseCases.Account.ConfirmEmail;
 using CleanArch.Application.UseCases.Account.ForgotPassword;
 using CleanArch.Application.UseCases.Account.Register;
 using CleanArch.Application.UseCases.Account.ResetPassword;
-using Microsoft.Extensions.Logging;
-using Microsoft.FeatureManagement;
 using Moq;
 
 namespace CleanArch.Application.UnitTests.UseCases.Account;
@@ -66,8 +64,6 @@ public class RegisterHandlerTests
     private readonly Mock<IAccountStore> _accounts = new();
     private readonly Mock<IAccountLinks> _links = new();
     private readonly Mock<IEmailService> _email = new();
-    private readonly Mock<IFeatureManager> _features = new();
-    private readonly Mock<ILogger<RegisterHandler>> _logger = new();
     private readonly RegisterHandler _handler;
 
     public RegisterHandlerTests()
@@ -76,11 +72,8 @@ public class RegisterHandlerTests
             .ReturnsAsync(AccountCreation.Created("u1"));
         _accounts.Setup(a => a.GenerateEmailConfirmationCodeAsync("u1")).ReturnsAsync("code");
         _links.Setup(l => l.EmailConfirmation("u1", "code")).Returns(Link);
-        _handler = new(new RegisterValidator(), _accounts.Object, _links.Object, _email.Object, _features.Object, _logger.Object);
+        _handler = new(new RegisterValidator(), _accounts.Object, _links.Object, _email.Object);
     }
-
-    private void EmailEnabled(bool enabled) =>
-        _features.Setup(f => f.IsEnabledAsync("EnableEmailService")).ReturnsAsync(enabled);
 
     private static RegisterCommand Command() => new()
     {
@@ -94,8 +87,6 @@ public class RegisterHandlerTests
     [Fact]
     public async Task NewAccount_IsCreatedAsBasic_AndItsIdReturned()
     {
-        EmailEnabled(true);
-
         var result = await _handler.HandleAsync(Command(), Ct);
 
         Assert.Equal("u1", result.Value);
@@ -103,30 +94,13 @@ public class RegisterHandlerTests
     }
 
     [Fact]
-    public async Task WithEmailEnabled_TheConfirmationLinkIsEmailed()
+    public async Task TheConfirmationLink_IsEmailed_AndNotReturned()
     {
-        EmailEnabled(true);
-
-        await _handler.HandleAsync(Command(), Ct);
-
-        _email.Verify(e => e.SendEmailAsync(It.Is<MailRequest>(m => m.ToEmail == "jane@example.com" && m.Body.Contains(Link))), Times.Once);
-    }
-
-    [Fact]
-    public async Task WithEmailDisabled_TheLinkIsLogged_AndNotReturned()
-    {
-        EmailEnabled(false);
-
+        // Whether the email really leaves is EmailService's decision (ADR 0015).
         var result = await _handler.HandleAsync(Command(), Ct);
 
         Assert.Equal("u1", result.Value);
-        _email.VerifyNoOtherCalls();
-        _logger.Verify(l => l.Log(
-            LogLevel.Warning,
-            It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((state, _) => state.ToString().Contains(Link)),
-            null,
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+        _email.Verify(e => e.SendEmailAsync(It.Is<MailRequest>(m => m.ToEmail == "jane@example.com" && m.Body.Contains(Link))), Times.Once);
     }
 
     [Fact]

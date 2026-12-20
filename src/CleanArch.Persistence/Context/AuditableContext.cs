@@ -1,5 +1,6 @@
 using CleanArch.Persistence.Auditing;
-using CleanArch.Domain.Entities;
+using CleanArch.Persistence.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CleanArch.Persistence.Context;
@@ -7,6 +8,17 @@ namespace CleanArch.Persistence.Context;
 public class AuditableContext(DbContextOptions options) : IdentityContext(options)
 {
     public DbSet<AuditTrail> AuditTrails { get; set; }
+
+    /// <summary>
+    /// Columns whose values never reach the audit trail (ADR 0015): a hash or a token copied there in clear
+    /// would be readable by anyone who can read the audit. A change is still recorded, without its values.
+    /// </summary>
+    private static readonly HashSet<(Type Entity, string Column)> SensitiveColumns =
+    [
+        (typeof(ApplicationUser), nameof(ApplicationUser.PasswordHash)),
+        (typeof(ApplicationUser), nameof(ApplicationUser.SecurityStamp)),
+        (typeof(IdentityUserToken<string>), nameof(IdentityUserToken<string>.Value)),
+    ];
 
     /// <summary>
     /// Saves changes and writes <see cref="AuditTrail"/> rows attributed to <paramref name="userId"/>, dated <paramref name="utcNow"/>.
@@ -46,6 +58,16 @@ public class AuditableContext(DbContextOptions options) : IdentityContext(option
                 if (property.Metadata.IsPrimaryKey())
                 {
                     auditEntry.KeyValues[propertyName] = property.CurrentValue;
+                    continue;
+                }
+
+                if (SensitiveColumns.Contains((entry.Entity.GetType(), propertyName)))
+                {
+                    if (entry.State == EntityState.Modified && property.IsModified)
+                    {
+                        auditEntry.ChangedColumns.Add(propertyName);
+                        auditEntry.AuditType = AuditType.Update;
+                    }
                     continue;
                 }
 

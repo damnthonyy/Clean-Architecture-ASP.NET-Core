@@ -155,14 +155,14 @@ Each decision is recorded in [adr/](adr/README.md).
 docker compose up --build
 ```
 
-This starts SQL Server 2022 and the API; migrations and seed data are applied on startup.
+This starts SQL Server 2022 and the API in the `Development` environment: pending migrations are applied and the demo accounts are created on startup.
 
 | What | URL |
 | --- | --- |
 | Swagger | http://localhost:8080/swagger |
 | Health check UI | http://localhost:8080/healthcheck-ui |
 
-Sign in with `superadmin@gmail.com` / `Password@123`. Override the SQL `sa` password with the `SA_PASSWORD` environment variable.
+Sign in with `superadmin@example.com` (SuperAdmin) or `basicuser@example.com` (Basic), password `Password@123` (`DemoAccounts:Password` in `appsettings.Development.json`). Override the SQL `sa` password with the `SA_PASSWORD` environment variable.
 
 ## Running locally
 
@@ -171,6 +171,20 @@ The API needs SQL Server; see `ConnectionStrings` in `appsettings.json`.
 ```bash
 dotnet run --project src/CleanArch.Api --launch-profile CleanArch.Api   # https://localhost:5001
 ```
+
+Only in `Development`:
+
+- pending migrations are applied on startup;
+- the demo accounts are created (see above);
+- Swagger UI is published at `/swagger`.
+
+In any other environment, apply migrations from the deployment pipeline before starting the API:
+
+```bash
+dotnet ef database update --project src/CleanArch.Persistence --startup-project src/CleanArch.Api --context ApplicationDbContext
+```
+
+No account is created outside `Development`: create the first administrator yourself.
 
 The front end lives in its own repository. Its origin must be listed in the API's `CORS:AllowedOrigins`;
 `http://localhost:3000` already is.
@@ -184,6 +198,9 @@ No secret is stored in the repository.
 | `JwtSettings:Key` (at least 32 bytes) | Optional. Without it, a temporary key is generated at startup and tokens stop working after a restart. To keep one: `dotnet user-secrets set "JwtSettings:Key" "<value>" --project src/CleanArch.Api` | **Required** (`JwtSettings__Key` environment variable or a secret store). The API refuses to start without it. |
 | `PublicUrls:Api` | `https://localhost:5001` (in `appsettings.Development.json`) | **Required**: the public base URL of the API, used in the links emailed to users. |
 | `Notifications:AdminEmail` | Optional | Optional. Receives an email when an event is created. |
+| `FeatureManagement:EnableEmailService` | `false`: emails are written to the log instead of being sent. | Set to `true` wherever real users register. While it is `false`, confirmation links and reset codes end up in the logs. |
+| `MailSettings:Mail`, `Password`, `Host`, `Port` | Only if you turn emails on: `dotnet user-secrets set "MailSettings:Password" "<value>" --project src/CleanArch.Api` | **Required** when emails are on (`MailSettings__Password`, ...). The API refuses to start if one is missing. |
+| `DemoAccounts:Password` | `Password@123` (in `appsettings.Development.json`) | Not used. |
 
 The JWT key that used to be committed in `appsettings.json` is public: never use it in any environment.
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using CleanArch.Application.UseCases.Events.CreateEvent;
@@ -209,6 +210,21 @@ public class EventEndpointTests(CleanArchApiFactory factory)
 
 public class SwaggerEndpointTests(CleanArchApiFactory factory)
 {
+    [Fact]
+    public async Task SwaggerDocument_IsNotPublished_OutsideDevelopment()
+    {
+        // Same database (already migrated); Production requires its secrets to start.
+        using var production = factory.WithWebHostBuilder(builder => builder
+            .UseEnvironment("Production")
+            .UseSetting("JwtSettings:Key", new string('k', 64))
+            .UseSetting("PublicUrls:Api", "https://api.example.com"));
+        using var client = production.CreateClient();
+
+        var response = await client.GetAsync("/swagger/v1/swagger.json", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task SwaggerDocument_IsGenerated()
     {

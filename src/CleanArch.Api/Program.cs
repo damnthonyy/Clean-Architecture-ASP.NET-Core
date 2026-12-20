@@ -6,8 +6,6 @@ using CleanArch.Application;
 using CleanArch.Application.Contracts.Identity;
 using CleanArch.Infrastructure;
 using CleanArch.Persistence;
-using CleanArch.Persistence.Context;
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,11 +54,11 @@ if (usesTemporaryJwtKey)
         "Run 'dotnet user-secrets set \"JwtSettings:Key\" \"<at least 32 characters>\"' in src/CleanArch.Api to keep one.");
 }
 
-// Apply pending EF Core migrations (Identity + application tables live in ApplicationDbContext).
-using (var scope = app.Services.CreateScope())
+// Development only (ADR 0015): migrations and demo accounts at startup. Elsewhere, the deployment
+// pipeline applies the migrations and there is no demo account.
+if (app.Environment.IsDevelopment())
 {
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await dbContext.Database.MigrateAsync();
+    await DevelopmentDatabase.PrepareAsync(app.Services, app.Configuration["DemoAccounts:Password"]);
 }
 
 // HTTP pipeline
@@ -72,7 +70,12 @@ app.UseRouting();
 app.UseCorsPolicy();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseApiDocumentation();
+
+// The API description is published in Development only (ADR 0015).
+if (app.Environment.IsDevelopment())
+{
+    app.UseApiDocumentation();
+}
 
 app.MapApiHealthChecks();
 app.MapControllers();

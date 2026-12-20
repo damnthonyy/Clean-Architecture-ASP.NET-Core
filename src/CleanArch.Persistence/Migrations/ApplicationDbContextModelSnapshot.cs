@@ -17,52 +17,10 @@ namespace CleanArch.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
-
-            modelBuilder.Entity("CleanArch.Persistence.Auditing.AuditTrail", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AffectedColumns")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("DateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("NewValues")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OldValues")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PrimaryKey")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TableName")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<string>("UserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("AuditTrails", (string)null);
-                });
 
             modelBuilder.Entity("CleanArch.Domain.Entities.Category", b =>
                 {
@@ -199,6 +157,48 @@ namespace CleanArch.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CleanArch.Persistence.Auditing.AuditTrail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AffectedColumns")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NewValues")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValues")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AuditTrails", (string)null);
+                });
+
             modelBuilder.Entity("CleanArch.Persistence.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -268,44 +268,6 @@ namespace CleanArch.Persistence.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("User", "Identity");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            AccessFailedCount = 0,
-                            ConcurrencyStamp = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            Email = "superadmin@gmail.com",
-                            EmailConfirmed = true,
-                            FirstName = "Amit",
-                            LastName = "Naik",
-                            LockoutEnabled = false,
-                            NormalizedEmail = "SUPERADMIN@GMAIL.COM",
-                            NormalizedUserName = "SUPERADMIN",
-                            PasswordHash = "AQAAAAEAACcQAAAAEBLjouNqaeiVWbN0TbXUS3+ChW3d7aQIk/BQEkWBxlrdRRngp14b0BIH0Rp65qD6mA==",
-                            PhoneNumberConfirmed = true,
-                            SecurityStamp = "B7E5C3A1D9F24E6A8C0B1D3F5E7A9C2B",
-                            TwoFactorEnabled = false,
-                            UserName = "superadmin"
-                        },
-                        new
-                        {
-                            Id = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a02",
-                            AccessFailedCount = 0,
-                            ConcurrencyStamp = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a02",
-                            Email = "basicuser@gmail.com",
-                            EmailConfirmed = true,
-                            FirstName = "Basic",
-                            LastName = "User",
-                            LockoutEnabled = false,
-                            NormalizedEmail = "BASICUSER@GMAIL.COM",
-                            NormalizedUserName = "BASICUSER",
-                            PasswordHash = "AQAAAAEAACcQAAAAEBLjouNqaeiVWbN0TbXUS3+ChW3d7aQIk/BQEkWBxlrdRRngp14b0BIH0Rp65qD6mA==",
-                            PhoneNumberConfirmed = true,
-                            SecurityStamp = "C8F6D4B2EA035F7B9D1C2E4A6F8B0D3C",
-                            TwoFactorEnabled = false,
-                            UserName = "basicuser"
-                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -450,33 +412,6 @@ namespace CleanArch.Persistence.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles", "Identity");
-
-                    b.HasData(
-                        new
-                        {
-                            UserId = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a02",
-                            RoleId = "8d1a1e3c-6f0b-4c43-9a0e-0d6c2f1b7a04"
-                        },
-                        new
-                        {
-                            UserId = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            RoleId = "8d1a1e3c-6f0b-4c43-9a0e-0d6c2f1b7a01"
-                        },
-                        new
-                        {
-                            UserId = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            RoleId = "8d1a1e3c-6f0b-4c43-9a0e-0d6c2f1b7a02"
-                        },
-                        new
-                        {
-                            UserId = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            RoleId = "8d1a1e3c-6f0b-4c43-9a0e-0d6c2f1b7a03"
-                        },
-                        new
-                        {
-                            UserId = "3f2b7c9e-1d4a-4e8b-b5c6-7a9d0e1f2a01",
-                            RoleId = "8d1a1e3c-6f0b-4c43-9a0e-0d6c2f1b7a04"
-                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
