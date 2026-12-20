@@ -15,7 +15,7 @@ public class AccountLinks(IOptions<PublicUrlSettings> publicUrls) : IAccountLink
 
     public string EmailConfirmation(string userId, string code)
     {
-        var link = $"{_apiBaseUrl}/api/account/confirm-email/";
+        var link = $"{_apiBaseUrl}/api/v1/account/confirm-email/";
         link = QueryHelpers.AddQueryString(link, "userId", userId);
         return QueryHelpers.AddQueryString(link, "code", code);
     }

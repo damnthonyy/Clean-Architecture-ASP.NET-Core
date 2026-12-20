@@ -16,7 +16,7 @@ public class AccountLinksTests
         var link = new Uri(links.EmailConfirmation("user 1", "a+b/c="));
         var query = QueryHelpers.ParseQuery(link.Query);
 
-        Assert.Equal("https://api.example.com/api/account/confirm-email/", link.GetLeftPart(UriPartial.Path));
+        Assert.Equal("https://api.example.com/api/v1/account/confirm-email/", link.GetLeftPart(UriPartial.Path));
         Assert.Equal("user 1", query["userId"]);
         Assert.Equal("a+b/c=", query["code"]);
     }

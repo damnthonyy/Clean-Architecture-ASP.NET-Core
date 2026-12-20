@@ -3,12 +3,13 @@ using System.Net.Http.Json;
 using CleanArch.Application.UseCases.Categories.CreateCategory;
 using CleanArch.Application.UseCases.Categories.GetCategoriesList;
 using CleanArch.Application.UseCases.Categories.GetCategoriesListWithEvents;
+using CleanArch.Application.UseCases.Categories.UpdateCategory;
 
 namespace CleanArch.Api.IntegrationTests.Endpoints;
 
 public class CategoryEndpointTests(CleanArchApiFactory factory)
 {
-    private const string CategoriesUrl = "/api/v1/Category";
+    private const string CategoriesUrl = "/api/v1/Categories";
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -71,5 +72,53 @@ public class CategoryEndpointTests(CleanArchApiFactory factory)
 
         var musical = Assert.Single(response!.Items, c => c.Name == "Musical");
         Assert.Contains(musical.Events, e => e.Name == "Guitar hits 2020");
+    }
+
+    private static async Task<Guid> CreateCategoryAsync(HttpClient client, string name)
+    {
+        var response = await client.PostAsJsonAsync(CategoriesUrl, new CreateCategoryCommand { Name = name }, CancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<Guid>(CancellationToken);
+    }
+
+    private static string NewName() => $"Cat-{Guid.NewGuid():N}"[..20];
+
+    [Fact]
+    public async Task UpdateCategory_RenamesIt_AndRejectsTheNameOfAnotherWith409()
+    {
+        using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
+        var id = await CreateCategoryAsync(client, NewName());
+        var newName = NewName();
+
+        var renamed = await client.PutAsJsonAsync(CategoriesUrl, new UpdateCategoryCommand { CategoryId = id, Name = newName }, CancellationToken);
+        var clash = await client.PutAsJsonAsync(CategoriesUrl, new UpdateCategoryCommand { CategoryId = id, Name = "Concert" }, CancellationToken);
+        var categories = await client.GetFromJsonAsync<GetCategoriesListResponse>($"{CategoriesUrl}/all", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, renamed.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, clash.StatusCode);
+        Assert.Contains(new GetCategoriesListResponse.Item(id, newName), categories!.Items);
+    }
+
+    [Fact]
+    public async Task UpdateCategory_Unknown_Returns404()
+    {
+        using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
+
+        var response = await client.PutAsJsonAsync(CategoriesUrl, new UpdateCategoryCommand { CategoryId = Guid.NewGuid(), Name = NewName() }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_RemovesIt_ThenReturns404()
+    {
+        using var client = await factory.CreateAuthenticatedClientAsync(CancellationToken);
+        var id = await CreateCategoryAsync(client, NewName());
+
+        var deleted = await client.DeleteAsync($"{CategoriesUrl}/{id}", CancellationToken);
+        var again = await client.DeleteAsync($"{CategoriesUrl}/{id}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
     }
 }

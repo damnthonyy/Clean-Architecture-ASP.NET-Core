@@ -4,13 +4,14 @@ using CleanArch.Application.UseCases.Account.ConfirmEmail;
 using CleanArch.Application.UseCases.Account.ForgotPassword;
 using CleanArch.Application.UseCases.Account.Register;
 using CleanArch.Application.UseCases.Account.ResetPassword;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CleanArch.Api.Account;
+namespace CleanArch.Api.Controllers;
 
-[Route("api/[controller]")]
-[ApiController]
-public class AccountController : ControllerBase
+/// <summary>Sign-in and account management: open to anonymous callers.</summary>
+[AllowAnonymous]
+public class AccountController : BaseController
 {
     [HttpPost("authenticate")]
     [ProducesResponseType<AuthenticateResponse>(StatusCodes.Status200OK)]

@@ -180,12 +180,12 @@ src/
 │   ├── Export/          CsvExporter
 │   └── InfrastructureServiceRegistration.cs
 └── CleanArch.Api/
-    ├── Controllers/
+    ├── Controllers/     Account, Categories, Events, Meta (every route under api/v1/)
     ├── ExceptionHandling/
     ├── Services/        CurrentUser, AccountLinks
     ├── Swagger/
-    ├── Extensions/
-    ├── Configuration/   AppSettings, CorsSettings, PublicUrlSettings, JwtSigningKey
+    ├── Extensions/      one method per concern: authorization policies, CORS, health checks, versioning and Swagger
+    ├── Configuration/   CorsSettings, PublicUrlSettings, JwtSigningKey
     └── Program.cs
 test/
 └── CleanArch.ArchitectureTests/   the dependency rules above, checked on the compiled code

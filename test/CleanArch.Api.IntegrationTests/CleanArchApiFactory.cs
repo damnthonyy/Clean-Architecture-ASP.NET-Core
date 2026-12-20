@@ -28,6 +28,8 @@ public sealed class CleanArchApiFactory : WebApplicationFactory<Program>, IAsync
     // Seeded by IdentityContext (see DefaultUser).
     public const string SeededEmail = "superadmin@gmail.com";
     public const string SeededPassword = "Password@123";
+    // Seeded with the Basic role only: may read, may not write.
+    public const string SeededBasicEmail = "basicuser@gmail.com";
     public const string AdminEmail = "admin@example.com";
 
     private readonly MsSqlContainer _sqlServer =
@@ -62,12 +64,16 @@ public sealed class CleanArchApiFactory : WebApplicationFactory<Program>, IAsync
         builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailService>(Inbox)));
     }
 
-    public async Task<HttpClient> CreateAuthenticatedClientAsync(CancellationToken cancellationToken = default)
+    /// <summary>A client signed in as the seeded SuperAdmin.</summary>
+    public Task<HttpClient> CreateAuthenticatedClientAsync(CancellationToken cancellationToken = default) =>
+        CreateAuthenticatedClientAsync(SeededEmail, cancellationToken);
+
+    public async Task<HttpClient> CreateAuthenticatedClientAsync(string email, CancellationToken cancellationToken = default)
     {
         var client = CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/account/authenticate",
-            new AuthenticateCommand { Email = SeededEmail, Password = SeededPassword }, cancellationToken);
+        var response = await client.PostAsJsonAsync("/api/v1/account/authenticate",
+            new AuthenticateCommand { Email = email, Password = SeededPassword }, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<AuthenticateResponse>(cancellationToken);

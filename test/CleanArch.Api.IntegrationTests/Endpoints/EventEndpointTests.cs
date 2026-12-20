@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CleanArch.Application.UseCases.Categories.GetCategoriesList;
 using CleanArch.Application.UseCases.Events.CreateEvent;
 using CleanArch.Application.UseCases.Events.GetEventDetail;
 using CleanArch.Application.UseCases.Events.GetEventsList;
@@ -19,11 +18,11 @@ public class EventEndpointTests(CleanArchApiFactory factory)
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static async Task<Guid> AnyCategoryIdAsync(HttpClient client)
-    {
-        var categories = await client.GetFromJsonAsync<GetCategoriesListResponse>("/api/v1/Category/all", CancellationToken);
-        return categories!.Items[0].CategoryId;
-    }
+    // The seeded "Musical" category. Not the first category of the list: other test classes, running in
+    // parallel against the same database, create and delete categories.
+    private static readonly Guid SeededCategoryId = new("b0f5c1a2-3d4e-4f60-8a71-92b3c4d5e602");
+
+    private static Task<Guid> AnyCategoryIdAsync(HttpClient client) => Task.FromResult(SeededCategoryId);
 
     private static async Task<(Guid Id, CreateEventCommand Command)> CreateEventAsync(HttpClient client)
     {

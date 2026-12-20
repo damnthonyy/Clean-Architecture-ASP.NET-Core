@@ -102,7 +102,7 @@ Feature
 - [x] User Auditing (audit columns + AuditTrails table)
 - [x] Mailkit (Mail service)
 - [ ] Hangfire
-- [x] Enabling CORS with CustomPolicy
+- [x] CORS (allowed origins from configuration)
 - [x] Feature flags (Microsoft.FeatureManagement, e.g. `EnableEmailService`)
 - [x] CSV export (CsvHelper) with a custom Swagger operation filter for file responses
 - [x] `/info` endpoint (`MetaController`)
@@ -112,7 +112,7 @@ Authentication
 - [x] JWT Authentication with ASP.NET Core Identity
 - [x] Account flows: register, email confirmation, forgot password and reset password
 - [ ] Refresh tokens (not implemented; see ADR 0011)
-- [x] Role seeding (default roles and users); role/policy-based authorization pending
+- [x] Role-based authorization: `CanRead` (every role) and `CanWrite` (Moderator, Admin, SuperAdmin) policies
 
 Monitoring tool
 - [x] Health check UI

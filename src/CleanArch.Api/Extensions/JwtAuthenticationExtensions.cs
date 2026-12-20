@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -32,27 +31,16 @@ public static class JwtAuthenticationExtensions
 
                 o.Events = new JwtBearerEvents
                 {
-                    // Invalid/expired token: treat as anonymous. OnChallenge then returns the 401
+                    // Invalid/expired token: treat as anonymous, so the request gets a 401
                     // (previously this wrote a 500 with the full exception text to the client).
                     OnAuthenticationFailed = c =>
                     {
                         c.NoResult();
                         return Task.CompletedTask;
                     },
-                    OnChallenge = context =>
-                    {
-                        context.HandleResponse();
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        context.Response.ContentType = "application/json";
-                        return context.Response.WriteAsync(JsonSerializer.Serialize("401 Not authorized"));
-                    },
-                    OnForbidden = context =>
-                    {
-                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                        context.Response.ContentType = "application/json";
-                        return context.Response.WriteAsync(JsonSerializer.Serialize("403 Not authorized"));
-                    },
                 };
+                // The 401 and 403 responses have no body; UseStatusCodePages turns them into problem details,
+                // like every other error of the API.
             });
 
         return services;

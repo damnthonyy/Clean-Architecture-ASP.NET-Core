@@ -84,6 +84,12 @@ public class LayerTests
             .Check(Architecture);
 
     [Fact]
+    public void Controllers_LiveInTheControllersFolder() =>
+        // One place for every controller, whatever its version (ADR 0014).
+        Classes().That().AreAssignableTo(typeof(ControllerBase)).Should().ResideInNamespace("CleanArch.Api.Controllers")
+            .Check(Architecture);
+
+    [Fact]
     public void TheRules_SeeRealDependencies()
     {
         // Guards against rules that pass because they see nothing: controllers do call the use cases,

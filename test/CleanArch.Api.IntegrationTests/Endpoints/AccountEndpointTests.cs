@@ -26,18 +26,18 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     }
 
     private static Task<HttpResponseMessage> SignInAsync(HttpClient client, string email, string password) =>
-        client.PostAsJsonAsync("/api/account/authenticate", new AuthenticateCommand { Email = email, Password = password }, CancellationToken);
+        client.PostAsJsonAsync("/api/v1/account/authenticate", new AuthenticateCommand { Email = email, Password = password }, CancellationToken);
 
     /// <summary>Registers a user and confirms the email with the link from the confirmation email.</summary>
     private async Task<RegisterCommand> RegisterConfirmedAsync(HttpClient client, string prefix)
     {
         var registration = NewRegistration(prefix);
-        var registered = await client.PostAsJsonAsync("/api/account/register", registration, CancellationToken);
+        var registered = await client.PostAsJsonAsync("/api/v1/account/register", registration, CancellationToken);
         Assert.True(registered.IsSuccessStatusCode, await registered.Content.ReadAsStringAsync(CancellationToken));
 
         var body = factory.Inbox.LastTo(registration.Email)!.Body;
         var link = new Uri(body[body.IndexOf("http", StringComparison.Ordinal)..]);
-        var confirmed = await client.GetAsync($"/api/account/confirm-email{link.Query}", CancellationToken);
+        var confirmed = await client.GetAsync($"/api/v1/account/confirm-email{link.Query}", CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
 
         return registration;
@@ -83,7 +83,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         using var client = factory.CreateClient();
         var registration = NewRegistration("user");
 
-        var registered = await client.PostAsJsonAsync("/api/account/register", registration, CancellationToken);
+        var registered = await client.PostAsJsonAsync("/api/v1/account/register", registration, CancellationToken);
         var signIn = await SignInAsync(client, registration.Email, registration.Password);
 
         Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
@@ -100,7 +100,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         var registration = NewRegistration("dup");
         registration.Email = CleanArchApiFactory.SeededEmail;
 
-        var response = await client.PostAsJsonAsync("/api/account/register", registration, CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/v1/account/register", registration, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -110,7 +110,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     {
         using var client = factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/account/register", new RegisterCommand { Email = "nope" }, CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/v1/account/register", new RegisterCommand { Email = "nope" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(CancellationToken);
@@ -151,7 +151,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/api/account/confirm-email?userId=unknown&code=Y29kZQ", CancellationToken);
+        var response = await client.GetAsync("/api/v1/account/confirm-email?userId=unknown&code=Y29kZQ", CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -162,12 +162,12 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
         using var client = factory.CreateClient();
         var registration = await RegisterConfirmedAsync(client, "reset");
 
-        var forgot = await client.PostAsJsonAsync("/api/account/forgot-password",
+        var forgot = await client.PostAsJsonAsync("/api/v1/account/forgot-password",
             new ForgotPasswordCommand { Email = registration.Email }, CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, forgot.StatusCode);
         var token = factory.Inbox.LastTo(registration.Email)!.Body[ForgotPasswordHandler.EmailBodyPrefix.Length..];
 
-        var reset = await client.PostAsJsonAsync("/api/account/reset-password", new ResetPasswordCommand
+        var reset = await client.PostAsJsonAsync("/api/v1/account/reset-password", new ResetPasswordCommand
         {
             Email = registration.Email,
             Token = token,
@@ -184,7 +184,7 @@ public class AccountEndpointTests(CleanArchApiFactory factory)
     {
         using var client = factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/account/forgot-password",
+        var response = await client.PostAsJsonAsync("/api/v1/account/forgot-password",
             new ForgotPasswordCommand { Email = "ghost@example.com" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
